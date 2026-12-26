@@ -11,6 +11,7 @@ import {
   fetchForecastMetrics,
   fetchNetwork,
 } from "../api/marketApi";
+import { buildMetricCards } from "./metricCards";
 
 const BREAKDOWN_ITEMS = [
   {
@@ -34,30 +35,6 @@ const BREAKDOWN_ITEMS = [
     label: "India-Global Correlation Contribution",
   },
 ];
-
-const describeForecast = (forecast, metrics) => {
-  const change = forecast?.predicted_change;
-  if (change == null) return "Predicted risk level";
-
-  const size = Math.abs(change).toFixed(2);
-  const move =
-    change === 0
-      ? "No change from the latest score"
-      : `${change > 0 ? "Up" : "Down"} ${size} from the latest score`;
-
-  const error = metrics?.mae;
-  const noChangeError = metrics?.baseline_mae;
-  if (error == null || !noChangeError) return `${move}.`;
-
-  const typical = `the typical error of ${error.toFixed(2)} points`;
-  const ratio = error / noChangeError;
-  const verdict = ratio < 0.95 ? "more accurate than" : ratio > 1.05 ? "less accurate than" : "about as accurate as";
-
-  return (
-    `${move}, ${Math.abs(change) <= error ? "which is within" : "more than"} ${typical}. ` +
-    `On past data, this model is ${verdict} assuming no change (${noChangeError.toFixed(2)}).`
-  );
-};
 
 export default function Dashboard() {
   const [selectedCountry, setSelectedCountry] = useState("india");
@@ -88,31 +65,7 @@ export default function Dashboard() {
     [marketMacroScores, selectedCountry, countryOptions]
   );
 
-  const metricCards = [
-    {
-      title: "Systemic Risk Score",
-      value: risk?.current?.risk_index ?? "N/A",
-      subtitle: `Current systemic risk level (${risk?.current?.risk_label ?? "N/A"})`,
-    },
-    {
-      title: "Contagion Timing",
-      value:
-        varData?.strongest_driver?.lag_days != null
-          ? `${varData.strongest_driver.lag_days} day(s)`
-          : "N/A",
-      subtitle: varData?.interpretation ?? "Estimated transmission lag",
-    },
-    {
-      title: "Contagion Source",
-      value: grangerData?.top_source ?? "N/A",
-      subtitle: grangerData?.interpretation ?? "Top probable source market",
-    },
-    {
-      title: "Next-Day Risk Forecast",
-      value: forecastData?.forecast_next_day_risk ?? "N/A",
-      subtitle: describeForecast(forecastData, forecastMetrics),
-    },
-  ];
+  const metricCards = buildMetricCards({ risk, varData, grangerData, forecastData, forecastMetrics });
 
   useEffect(() => {
     const load = async () => {
@@ -191,12 +144,7 @@ export default function Dashboard() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {metricCards.map((card) => (
-                <MetricCard
-                  key={card.title}
-                  title={card.title}
-                  value={card.value}
-                  subtitle={card.subtitle}
-                />
+                <MetricCard key={card.title} {...card} />
               ))}
             </div>
 
