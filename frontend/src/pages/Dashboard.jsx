@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import ContagionNetwork from "../components/ContagionNetwork";
+import DataFreshness from "../components/DataFreshness";
 import MetricCard from "../components/MetricCard";
 import PlotlyChart from "../components/PlotlyChart";
 import {
@@ -152,9 +153,12 @@ export default function Dashboard() {
                 Market Contagion Dashboard
               </span>
             </h1>
-            <p className="text-center text-gray-300 max-w-3xl mx-auto mb-12">
+            <p className="text-center text-gray-300 max-w-3xl mx-auto mb-4">
               Monitor cross-market spillovers, forecast risk levels, and inspect network contagion using the latest available data.
             </p>
+            <div className="text-center mb-12">
+              <DataFreshness date={risk?.current?.date} />
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {metricCards.map((card) => (
@@ -219,10 +223,6 @@ export default function Dashboard() {
                 Contributions are percentage shares of the current composite risk score.
               </p>         
             </div>
-            <br />
-              <p className="text-center text-gray-300 max-w-3xl mx-auto mb-12">
-                Last Market Date: {forecastData?.data_last_updated ? `${forecastData.data_last_updated}` : "N/A"} (based on latest Yahoo Finance data)
-              </p>
           </div>
         </div>
       </section>
