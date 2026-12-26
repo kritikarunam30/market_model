@@ -11,6 +11,18 @@ const formatPValue = (p) => (p < 0.001 ? "p < 0.001" : `p = ${p.toFixed(3)}`);
 
 const tradingDays = (count) => `${count} trading day${count === 1 ? "" : "s"}`;
 
+const CHANGE_LABELS = { "1d": "1 day", "1w": "1 week", "1m": "1 month" };
+
+const describeLevel = (context) => {
+  if (context?.percent_of_days_below == null) return "How stressed India's market looks.";
+  // Some days are always equal or higher, even if only the latest one, so never say 100%.
+  const percent = Math.min(99, Math.round(context.percent_of_days_below));
+  const since = String(context.since).slice(0, 4);
+  return percent === 0
+    ? `Among the calmest days since ${since}.`
+    : `Higher than ${percent}% of days since ${since}.`;
+};
+
 const riskCard = (risk) => {
   const current = risk?.current;
   return {
@@ -18,7 +30,10 @@ const riskCard = (risk) => {
     value: current?.risk_index?.toFixed(2) ?? "N/A",
     unit: current ? "/ 100" : null,
     badge: current?.risk_label,
-    subtitle: "How stressed India's market looks. 0 is calm, 100 is extreme.",
+    subtitle: `${describeLevel(current?.context)} 0 is calm, 100 is extreme.`,
+    changes: Object.entries(current?.context?.changes ?? {})
+      .filter(([, value]) => value != null)
+      .map(([period, value]) => ({ label: CHANGE_LABELS[period] ?? period, value })),
     details:
       "Low is up to 33, Medium is 33 to 66 and High is above 66. The score combines stress in India, " +
       "stress in six other markets, the VIX, India's fall from its peak, and how closely India is moving with the world.",

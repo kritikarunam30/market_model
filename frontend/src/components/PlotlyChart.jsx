@@ -11,16 +11,35 @@ const COLOR_BY_RISK = {
   high: '#ef4444',
 };
 
-const formatDate = (value) => {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return String(value ?? '');
-  return parsed.toISOString().slice(0, 10);
+const RISK_BANDS = [
+  { label: 'Low', from: 0, to: 33, color: COLOR_BY_RISK.low },
+  { label: 'Medium', from: 33, to: 66, color: COLOR_BY_RISK.medium },
+  { label: 'High', from: 66, to: 100, color: COLOR_BY_RISK.high },
+];
+
+const RANGES = [
+  { label: '6M', name: '6 months', months: 6 },
+  { label: '1Y', name: '1 year', months: 12 },
+  { label: '5Y', name: '5 years', months: 60 },
+  { label: 'All', name: 'All data', months: null },
+];
+
+// Market dates are plain calendar days. Converting them through a timezone would show
+// the previous day for viewers east of London, so keep the date text as it is.
+const toDay = (value) => String(value ?? '').slice(0, 10);
+
+const rangeStart = (latestDay, months) => {
+  if (months == null) return '';
+  const start = new Date(`${latestDay}T00:00:00Z`);
+  start.setUTCMonth(start.getUTCMonth() - months);
+  return start.toISOString().slice(0, 10);
 };
 
 const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, className = '' }) => {
   const [localHistory, setLocalHistory] = useState([]);
   const [localLoading, setLocalLoading] = useState(false);
   const [localError, setLocalError] = useState('');
+  const [rangeLabel, setRangeLabel] = useState('6M');
 
   const hasExternalHistory = Array.isArray(history) && history.length > 0;
 
@@ -55,30 +74,32 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
   const displayError = error || (!hasExternalHistory ? localError : '');
 
   const chartData = useMemo(() => {
-    const points = (Array.isArray(effectiveHistory) ? effectiveHistory : [])
+    const allPoints = (Array.isArray(effectiveHistory) ? effectiveHistory : [])
       .filter((row) => row && row.date && row.risk_index != null)
       .map((row) => ({
-        date: new Date(row.date).toISOString(),
-        dateLabel: formatDate(row.date),
+        date: toDay(row.date),
         riskIndex: Number(row.risk_index),
         riskLabel: String(row.risk_label ?? '').toLowerCase(),
       }))
       .filter((row) => Number.isFinite(row.riskIndex));
 
-    if (!points.length) {
-      return { traces: [], lineColor: COLOR_BY_RISK.low };
+    if (!allPoints.length) {
+      return { traces: [], yMax: 100 };
     }
 
-    const latest = points[points.length - 1];
+    const latest = allPoints[allPoints.length - 1];
+    const start = rangeStart(latest.date, RANGES.find((range) => range.label === rangeLabel).months);
+    const points = allPoints.filter((point) => point.date >= start);
+    const highest = Math.max(...points.map((point) => point.riskIndex));
     const lineColor = COLOR_BY_RISK[latest.riskLabel] ?? COLOR_BY_RISK.medium;
 
     return {
-      lineColor,
+      // Always show where High begins, even when the line stays far below it.
+      yMax: Math.min(100, Math.max(75, highest + 5)),
       traces: [
         {
           x: points.map((point) => point.date),
           y: points.map((point) => point.riskIndex),
-          customdata: points.map((point) => point.dateLabel),
           type: 'scatter',
           mode: 'lines+markers',
           line: {
@@ -92,13 +113,12 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
             opacity: 0,
             color: lineColor,
           },
-          hovertemplate: 'Date: %{customdata}<br>Risk Index: %{y:.2f}<extra></extra>',
+          hovertemplate: 'Date: %{x|%Y-%m-%d}<br>Risk Index: %{y:.2f}<extra></extra>',
           name: 'Risk Index',
         },
         {
           x: [latest.date],
           y: [latest.riskIndex],
-          customdata: [latest.dateLabel],
           type: 'scatter',
           mode: 'markers',
           marker: {
@@ -106,12 +126,12 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
             color: lineColor,
             line: { width: 2, color: '#ffffff' },
           },
-          hovertemplate: 'Latest<br>Date: %{customdata}<br>Risk Index: %{y:.2f}<extra></extra>',
+          hovertemplate: 'Latest<br>Date: %{x|%Y-%m-%d}<br>Risk Index: %{y:.2f}<extra></extra>',
           name: 'Latest Point',
         },
       ],
     };
-  }, [effectiveHistory]);
+  }, [effectiveHistory, rangeLabel]);
 
   const layout = useMemo(
     () => ({
@@ -121,6 +141,29 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
       margin: { t: 20, r: 16, b: 56, l: 64 },
       dragmode: false,
       hovermode: 'closest',
+      showlegend: false,
+      shapes: RISK_BANDS.map((band) => ({
+        type: 'rect',
+        layer: 'below',
+        xref: 'paper',
+        x0: 0,
+        x1: 1,
+        y0: band.from,
+        y1: band.to,
+        fillcolor: band.color,
+        opacity: 0.1,
+        line: { width: 0 },
+      })),
+      annotations: RISK_BANDS.map((band) => ({
+        text: band.label,
+        xref: 'paper',
+        x: 0.01,
+        xanchor: 'left',
+        y: band.from,
+        yanchor: 'bottom',
+        showarrow: false,
+        font: { color: band.color, size: 12 },
+      })),
       hoverdistance: 100,
       spikedistance: -1,
       xaxis: {
@@ -135,11 +178,12 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
         title: { text: 'Risk Index' },
         gridcolor: 'rgba(255, 255, 255, 0.10)',
         zerolinecolor: 'rgba(255, 255, 255, 0.15)',
-        tickformat: '.2f',
+        tickformat: '.0f',
+        range: [0, chartData.yMax],
         automargin: true,
       },
     }),
-    []
+    [chartData.yMax]
   );
 
   const config = useMemo(
@@ -186,7 +230,27 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
   return (
     <Suspense fallback={<LoadingSpinner message="Loading chart..." />}>
       <div className={`w-full rounded-xl shadow-lg bg-black/25 p-4 md:p-6 ${className}`}>
-        <h3 className="text-xl font-semibold text-white mb-3">Risk Index Over Time</h3>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-xl font-semibold text-white">Risk Index Over Time</h3>
+          <div role="group" aria-label="Chart time range" className="flex gap-1">
+            {RANGES.map((range) => (
+              <button
+                key={range.label}
+                type="button"
+                title={range.name}
+                aria-pressed={range.label === rangeLabel}
+                onClick={() => setRangeLabel(range.label)}
+                className={`rounded-lg border px-3 py-2 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neon-green/50 ${
+                  range.label === rangeLabel
+                    ? 'border-neon-green/30 bg-neon-green/20 text-neon-green'
+                    : 'border-white/10 text-gray-300 hover:text-neon-green hover:bg-neon-green/10'
+                }`}
+              >
+                {range.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <Plot
           data={chartData.traces}
           layout={layout}

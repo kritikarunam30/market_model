@@ -91,7 +91,7 @@ The application will be available at `http://localhost:5173`
 
 ## API Endpoints
 
-- `GET /api/risk-index` - Get current risk index and historical data
+- `GET /api/risk-index` - Get current risk index and historical data (add `?history_range=all` for every day's score)
 - `GET /api/var-analysis` - Perform VAR analysis for contagion timing
 - `GET /api/granger-analysis` - Identify probable contagion sources
 - `GET /api/ml-forecast` - Predict next-day risk levels

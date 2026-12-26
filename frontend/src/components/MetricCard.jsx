@@ -4,7 +4,7 @@ const BADGE_COLORS = {
   high: 'border-red-500/40 bg-red-500/15 text-red-300',
 };
 
-const MetricCard = ({ title, value, unit, badge, subtitle, details, trend, icon }) => {
+const MetricCard = ({ title, value, unit, badge, subtitle, changes, details, trend, icon }) => {
   const trendColor = !trend ? 'text-gray-400' : trend > 0 ? 'text-red-400' : 'text-green-400';
 
   return (
@@ -34,6 +34,19 @@ const MetricCard = ({ title, value, unit, badge, subtitle, details, trend, icon 
       </div>
       {subtitle && (
         <p className={`text-sm ${trendColor}`}>{subtitle}</p>
+      )}
+      {changes?.length > 0 && (
+        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          {changes.map(({ label, value: change }) => (
+            <div key={label}>
+              <dt className="text-gray-400">{label}</dt>
+              <dd className={`font-semibold ${change > 0 ? 'text-red-400' : change < 0 ? 'text-green-400' : 'text-gray-300'}`}>
+                {change > 0 ? '▲ +' : change < 0 ? '▼ −' : ''}
+                {Math.abs(change).toFixed(2)}
+              </dd>
+            </div>
+          ))}
+        </dl>
       )}
       {details && (
         <details className="mt-3 text-sm text-gray-400">

@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter
 import numpy as np
 from app.services.data_service import fetch_market_data
@@ -40,6 +42,24 @@ _COMPONENT_FIELDS = [
     ("india_drawdown", "india_drawdown_score", "india_drawdown"),
     ("india_global_correlation", "india_global_corr_score", "india_global_correlation"),
 ]
+
+# Look-back periods in trading days.
+CHANGE_PERIODS = {"1d": 1, "1w": 5, "1m": 21}
+
+
+def _build_context(risk_df) -> dict:
+    """How the latest score compares with every earlier day, and how it has moved."""
+    risk = risk_df["risk_index"].astype(float)
+    latest = float(risk.iloc[-1])
+
+    return {
+        "since": risk_df["date"].iloc[0],
+        "percent_of_days_below": round(float((risk < latest).mean() * 100), 1),
+        "changes": {
+            period: round(latest - float(risk.iloc[-1 - days]), 2) if len(risk) > days else None
+            for period, days in CHANGE_PERIODS.items()
+        },
+    }
 
 
 def _build_market_macro_scores(row) -> dict:
@@ -103,7 +123,8 @@ def _build_breakdown(row) -> dict:
     return breakdown
 
 @router.get("/risk-index")
-def get_risk_index():
+def get_risk_index(history_range: Literal["recent", "all"] = "recent"):
+    """Latest score plus history: the last 120 days in full, or every day's score only."""
     prices = fetch_market_data()
     risk_df = compute_risk_index(prices)
 
@@ -122,7 +143,13 @@ def get_risk_index():
         "risk_label": str(latest_row["risk_label"]),
         "breakdown": _build_breakdown(latest_row),
         "market_macro_scores": _build_market_macro_scores(latest_row),
+        "context": _build_context(risk_df),
     }
+
+    if history_range == "all":
+        full_history = risk_df[["date", "risk_index", "risk_label"]].copy()
+        full_history["risk_index"] = full_history["risk_index"].round(2)
+        return {"current": current, "history": full_history.to_dict(orient="records")}
 
     base_history_columns = {
         "date",

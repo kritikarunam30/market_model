@@ -5,7 +5,7 @@ const api = axios.create({
 });
 
 export const fetchRiskIndex = async () => {
-  const res = await api.get("/risk-index");
+  const res = await api.get("/risk-index", { params: { history_range: "all" } });
   return res.data;
 };
 
