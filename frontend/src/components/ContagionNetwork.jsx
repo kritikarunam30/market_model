@@ -1,7 +1,14 @@
 import { Suspense, useMemo } from "react";
 import PlotModule from "react-plotly.js";
+import worldOutline from "plotly.js/dist/topojson/world_110m.json";
 
 const Plot = PlotModule?.default?.default ?? PlotModule?.default ?? PlotModule;
+
+// Plotly otherwise downloads this outline from its own site on every visit, and throws an
+// error if the map is closed before the download finishes.
+window.PlotlyGeoAssets ??= {};
+window.PlotlyGeoAssets.topojson ??= {};
+window.PlotlyGeoAssets.topojson.world_110m = worldOutline;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -61,6 +68,26 @@ const MARKET_TO_ISO3 = {
   canada: "CAN",
   ca: "CAN",
 };
+
+const CORRELATION_COLORS = [
+  [0, "#facc15"],
+  [0.5, "#f97316"],
+  [1, "#dc2626"],
+];
+
+const CORRELATION_GRADIENT = `linear-gradient(to right, ${CORRELATION_COLORS.map(([, color]) => color).join(", ")})`;
+
+const INDIA_POINT = { lat: 22, lon: 79 };
+
+// Markets the world map has no shape for, so they are drawn as dots instead.
+const MARKET_POINTS = {
+  hong_kong: { lat: 22.3, lon: 114.2 },
+};
+
+const HOVER_TEMPLATE =
+  "<b>%{customdata[0]}</b><br>" +
+  "Correlation with India: %{customdata[1]}<br>" +
+  "Macro stress score: %{customdata[2]}<extra></extra>";
 
 const normalizeMarketKey = (value) => {
   if (value == null) return "";
@@ -161,81 +188,97 @@ const normalizeHeatmapRows = (data) => {
 const ContagionNetwork = ({ data, macroScores = {} }) => {
   const rows = useMemo(
     () =>
-      normalizeHeatmapRows(data).sort(
-        (a, b) => (b?.influence_score ?? -Infinity) - (a?.influence_score ?? -Infinity)
-      ),
+      normalizeHeatmapRows(data)
+        .filter((row) => row.influence_score != null)
+        .sort((a, b) => b.influence_score - a.influence_score),
     [data]
   );
 
-  const rowsWithIso = useMemo(
+  const markets = useMemo(
     () =>
       rows.map((row) => ({
-        ...row,
-        iso3: resolveIso3(row),
-        macro_score:
+        key: normalizeMarketKey(row.market),
+        name: macroScores?.[row.market]?.label || row.country || formatLabel(row.market),
+        // Colour and bar length show the strength; the number keeps its sign.
+        strength: clamp(row.influence_score, 0, 1),
+        correlation: formatNumeric(row.correlation_score ?? row.influence_score, 2),
+        stress: formatNumeric(
           toNumberOrNull(row?.macro_score) ?? toNumberOrNull(row?.macroStressScore) ?? resolveMacroScore(row?.market, macroScores),
+          2
+        ),
+        iso3: resolveIso3(row),
+        point: MARKET_POINTS[normalizeMarketKey(row.market)],
       })),
     [rows, macroScores]
   );
 
-  const mappedRows = useMemo(
-    () => rowsWithIso.filter((row) => row.iso3 && row.influence_score != null),
-    [rowsWithIso]
-  );
-
-  const unmappedRows = useMemo(() => rowsWithIso.filter((row) => !row.iso3), [rowsWithIso]);
-
   const mapTrace = useMemo(() => {
-    if (!mappedRows.length) return [];
+    const shapes = markets.filter((market) => market.iso3 && !market.point);
+    const points = markets.filter((market) => market.point);
+    const hoverData = (market) => [market.name, market.correlation, market.stress];
 
     return [
       {
         type: "choropleth",
         locationmode: "ISO-3",
-        locations: mappedRows.map((row) => row.iso3),
-        z: mappedRows.map((row) => clamp(row.influence_score ?? 0, 0, 1)),
+        locations: shapes.map((market) => market.iso3),
+        z: shapes.map((market) => market.strength),
         zmin: 0,
         zmax: 1,
-        colorscale: [
-          [0, "#facc15"],
-          [0.5, "#f97316"],
-          [1, "#dc2626"],
-        ],
+        colorscale: CORRELATION_COLORS,
+        showscale: false,
         marker: {
           line: { color: "rgba(15, 23, 42, 0.8)", width: 0.6 },
         },
-        colorbar: {
-          title: "Influence",
-          titleside: "top",
-          tickvals: [0, 0.5, 1],
-          ticktext: ["Low(0.00)", "Medium(0.50)", "High(1.00)"],
-          tickcolor: "#ffffff",
-          titlefont: { color: "#ffffff" },
-          tickfont: { color: "#ffffff" },
+        customdata: shapes.map(hoverData),
+        hovertemplate: HOVER_TEMPLATE,
+      },
+      {
+        type: "scattergeo",
+        mode: "markers+text",
+        lat: points.map((market) => market.point.lat),
+        lon: points.map((market) => market.point.lon),
+        text: points.map((market) => market.name),
+        textposition: "bottom center",
+        textfont: { color: "#ffffff", size: 12 },
+        marker: {
+          size: 11,
+          color: points.map((market) => market.strength),
+          cmin: 0,
+          cmax: 1,
+          colorscale: CORRELATION_COLORS,
+          line: { color: "#ffffff", width: 1 },
         },
-        customdata: mappedRows.map((row) => [
-          row.country || formatLabel(row.market),
-          formatNumeric(row.influence_score),
-          formatNumeric(row.correlation_score),
-          row.macro_score == null ? "N/A" : formatNumeric(row.macro_score, 2),
-        ]),
-        hovertemplate:
-          "<b>%{customdata[0]} -> India</b><br>" +
-          "Influence Score: %{customdata[1]}<br>" +
-          "Correlation Score: %{customdata[2]}<br>" +
-          "Macro Score: %{customdata[3]}<extra></extra>",
+        customdata: points.map(hoverData),
+        hovertemplate: HOVER_TEMPLATE,
+        showlegend: false,
+      },
+      {
+        type: "scattergeo",
+        mode: "markers+text",
+        lat: [INDIA_POINT.lat],
+        lon: [INDIA_POINT.lon],
+        text: ["India"],
+        textposition: "middle left",
+        textfont: { color: "#ffffff", size: 12 },
+        marker: { size: 11, color: "#ffffff" },
+        hovertemplate: "<b>India</b><br>Every correlation is measured against this market<extra></extra>",
+        showlegend: false,
       },
     ];
-  }, [mappedRows]);
+  }, [markets]);
 
   const mapLayout = useMemo(
     () => ({
       paper_bgcolor: "rgba(0,0,0,0)",
       plot_bgcolor: "rgba(0,0,0,0)",
-      margin: { t: 8, r: 16, b: 8, l: 16 },
+      margin: { t: 0, r: 0, b: 0, l: 0 },
       dragmode: false,
       geo: {
         projection: { type: "equirectangular" },
+        // Crop open ocean and Antarctica so the markets are larger, mostly for phones.
+        lonaxis: { range: [-130, 155] },
+        lataxis: { range: [-55, 80] },
         bgcolor: "rgba(0,0,0,0)",
         showframe: false,
         showcoastlines: false,
@@ -261,7 +304,7 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
     []
   );
 
-  if (!rows.length || !mappedRows.length) {
+  if (!markets.length) {
     return (
       <div className="rounded-xl border border-neon-green/20 bg-black/20 p-8 text-center">
         <h3 className="text-lg font-semibold text-white mb-2">India-Centric Global Influence Map</h3>
@@ -274,33 +317,52 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
     <div className="space-y-6">
       <div>
         <h3 className="text-xl font-semibold text-white">India-Centric Global Influence Map</h3>
-        <p className="text-sm text-gray-300 mt-1">Target Market: India. Hover each highlighted country to inspect influence, correlation, and macro score.</p>
+        <p className="text-sm text-gray-300 mt-1">
+          How closely each market moves with India on the same day. 1 means they always move together, 0 means no link.
+        </p>
       </div>
 
-      <div className="rounded-xl border border-neon-green/20 bg-slate-950/40 p-2 md:p-4">
-        <Suspense fallback={<div className="h-[420px] flex items-center justify-center text-gray-300">Loading map...</div>}>
-          <Plot
-            data={mapTrace}
-            layout={mapLayout}
-            config={mapConfig}
-            style={{ width: "100%", height: 420 }}
-            useResizeHandler={true}
-          />
-        </Suspense>
-      </div>
-
-      {!!unmappedRows.length && (
-        <div className="rounded-lg border border-white/10 bg-white/5 p-4">
-          <p className="text-xs uppercase tracking-wide text-gray-400 mb-2">Not Mapped To Country Geometry</p>
-          <div className="flex flex-wrap gap-2 text-xs text-gray-300">
-            {unmappedRows.map((row) => (
-              <span key={String(row.market)} className="rounded-full border border-white/15 px-2 py-1">
-                {(row.country || formatLabel(row.market))}: {formatNumeric(row.influence_score)}
-              </span>
-            ))}
-          </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-center">
+        <div className="rounded-xl border border-neon-green/20 bg-slate-950/40 p-2 md:p-4">
+          <Suspense fallback={<div className="h-[160px] sm:h-[360px] flex items-center justify-center text-gray-300">Loading map...</div>}>
+            <div className="h-[160px] sm:h-[360px]">
+              <Plot
+                data={mapTrace}
+                layout={mapLayout}
+                config={mapConfig}
+                style={{ width: "100%", height: "100%" }}
+                useResizeHandler={true}
+              />
+            </div>
+          </Suspense>
         </div>
-      )}
+
+        <div>
+          <h4 className="font-semibold text-white">Correlation with India</h4>
+          <ol className="mt-3 space-y-4">
+            {markets.map((market) => (
+              <li key={market.key}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-white">{market.name}</span>
+                  <span className="font-semibold tabular-nums text-white">{market.correlation}</span>
+                </div>
+                {/* The gradient spans the whole track, so each bar ends in its map colour. */}
+                <div aria-hidden="true" className="mt-1 h-2 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full"
+                    style={{ background: CORRELATION_GRADIENT, clipPath: `inset(0 ${(1 - market.strength) * 100}% 0 0 round 9999px)` }}
+                  />
+                </div>
+                <p className="mt-1 text-xs text-gray-400">Macro stress score: {market.stress}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+
+      <p className="text-sm text-gray-400">
+        US markets open after India&apos;s close, so much of their effect on India shows up the next day and not in these same-day figures.
+      </p>
     </div>
   );
 };
