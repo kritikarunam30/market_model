@@ -1,4 +1,5 @@
 import pandas as pd
+import numpy as np
 from xgboost import XGBRegressor, DMatrix
 from sklearn.model_selection import train_test_split
 from app.services.risk_service import compute_risk_index
@@ -173,6 +174,131 @@ def build_forecast_features(prices: pd.DataFrame) -> pd.DataFrame:
     features = features.dropna()
     return features
 
+
+def _select_feature_columns(df: pd.DataFrame) -> list[str]:
+    base_feature_cols = [
+        "risk_lag_1",
+        "risk_lag_2",
+        "risk_lag_3",
+        "india_ret_lag_1",
+        "us_ret_lag_1",
+        "fx_ret_lag_1",
+        "global_vix_ret_lag_1",
+        "risk_ma_3",
+        "risk_ma_5",
+    ]
+    feature_cols = [col for col in base_feature_cols if col in df.columns]
+
+    dynamic_feature_cols = [
+        col
+        for col in df.columns
+        if col not in {"target_next_day_risk", "risk_index", *feature_cols}
+    ]
+    numeric_dynamic_feature_cols = [
+        col for col in dynamic_feature_cols if pd.api.types.is_numeric_dtype(df[col])
+    ]
+    feature_cols.extend(sorted(numeric_dynamic_feature_cols))
+    return feature_cols
+
+
+def compute_xgboost_forecast_metrics(
+    prices: pd.DataFrame,
+    test_size: float = 0.2,
+    eps: float = 1e-6,
+) -> dict:
+    df = build_forecast_features(prices)
+
+    if df.empty:
+        return {
+            "detail": "Not enough data to compute forecast metrics.",
+            "mae": None,
+            "rmse": None,
+            "mape": None,
+            "directional_accuracy": None,
+            "n_train": 0,
+            "n_test": 0,
+        }
+
+    feature_cols = _select_feature_columns(df)
+    if not feature_cols:
+        return {
+            "detail": "No usable feature columns available for metrics evaluation.",
+            "mae": None,
+            "rmse": None,
+            "mape": None,
+            "directional_accuracy": None,
+            "n_train": 0,
+            "n_test": 0,
+            "feature_count": 0,
+        }
+
+    if len(df) < 50:
+        return {
+            "detail": "Not enough rows to evaluate forecast metrics (need at least 50).",
+            "mae": None,
+            "rmse": None,
+            "mape": None,
+            "directional_accuracy": None,
+            "n_train": 0,
+            "n_test": 0,
+            "feature_count": len(feature_cols),
+        }
+
+    X = df[feature_cols]
+    y = df["target_next_day_risk"].astype(float)
+
+    split_idx = int(round(len(df) * (1.0 - float(test_size))))
+    split_idx = max(1, min(split_idx, len(df) - 1))
+
+    X_train = X.iloc[:split_idx]
+    y_train = y.iloc[:split_idx]
+    X_test = X.iloc[split_idx:]
+    y_test = y.iloc[split_idx:]
+
+    model_params = {
+        "n_estimators": 100,
+        "max_depth": 3,
+        "learning_rate": 0.05,
+        "objective": "reg:squarederror",
+        "random_state": 42,
+    }
+    model = XGBRegressor(**model_params)
+    model.fit(X_train, y_train)
+
+    y_pred = model.predict(X_test).astype(float)
+    y_true = y_test.to_numpy(dtype=float)
+
+    errors = y_true - y_pred
+    mae = float(np.mean(np.abs(errors)))
+    rmse = float(np.sqrt(np.mean(np.square(errors))))
+
+    denom = np.maximum(np.abs(y_true), float(eps))
+    mape = float(np.mean(np.abs(errors) / denom) * 100.0)
+
+    current_risk = df.loc[X_test.index, "risk_index"].to_numpy(dtype=float)
+    actual_dir = np.sign(y_true - current_risk)
+    pred_dir = np.sign(y_pred - current_risk)
+    directional_accuracy = float(np.mean(actual_dir == pred_dir) * 100.0)
+
+    test_start = X_test.index.min()
+    test_end = X_test.index.max()
+    test_start_str = test_start.strftime("%Y-%m-%d") if hasattr(test_start, "strftime") else str(test_start)
+    test_end_str = test_end.strftime("%Y-%m-%d") if hasattr(test_end, "strftime") else str(test_end)
+
+    return {
+        "detail": "ok",
+        "mae": round(mae, 6),
+        "rmse": round(rmse, 6),
+        "mape": round(mape, 6),
+        "directional_accuracy": round(directional_accuracy, 2),
+        "n_train": int(len(X_train)),
+        "n_test": int(len(X_test)),
+        "test_start_date": test_start_str,
+        "test_end_date": test_end_str,
+        "feature_count": int(len(feature_cols)),
+        "model_params": model_params,
+    }
+
 def run_xgboost_forecast(prices: pd.DataFrame) -> dict:
     df = build_forecast_features(prices)
     latest_date_str = prices.index.max().strftime("%Y-%m-%d")
@@ -185,23 +311,7 @@ def run_xgboost_forecast(prices: pd.DataFrame) -> dict:
         "not as financial advice."
     )
 
-    base_feature_cols = [
-        "risk_lag_1", "risk_lag_2", "risk_lag_3",
-        "india_ret_lag_1", "us_ret_lag_1", "fx_ret_lag_1", "global_vix_ret_lag_1",
-        "risk_ma_3", "risk_ma_5"
-    ]
-    feature_cols = [col for col in base_feature_cols if col in df.columns]
-
-    dynamic_feature_cols = [
-        col for col in df.columns
-        if col not in {"target_next_day_risk", "risk_index", *feature_cols}
-    ]
-
-    numeric_dynamic_feature_cols = [
-        col for col in dynamic_feature_cols
-        if pd.api.types.is_numeric_dtype(df[col])
-    ]
-    feature_cols.extend(sorted(numeric_dynamic_feature_cols))
+    feature_cols = _select_feature_columns(df)
 
     if not feature_cols:
         last_value = float(df["risk_index"].iloc[-1])

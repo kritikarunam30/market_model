@@ -64,6 +64,9 @@ def run_granger_analysis(prices: pd.DataFrame, maxlag: int = 5) -> dict:
     best_pvalue = 1.0
     best_lag = None
 
+    us_best_pvalue = 1.0
+    us_best_lag = None
+
     for source in candidates:
         # grangercausalitytests expects target first, source second in the dataframe
         test_data = data[["india", source]].dropna()
@@ -71,6 +74,11 @@ def run_granger_analysis(prices: pd.DataFrame, maxlag: int = 5) -> dict:
 
         for lag in range(1, maxlag + 1):
             pvalue = results[lag][0]["ssr_ftest"][1]
+
+            if source == "us" and pvalue < us_best_pvalue:
+                us_best_pvalue = pvalue
+                us_best_lag = lag
+
             if pvalue < best_pvalue:
                 best_pvalue = pvalue
                 best_source = source
@@ -91,5 +99,7 @@ def run_granger_analysis(prices: pd.DataFrame, maxlag: int = 5) -> dict:
         "top_source_code": best_source,
         "best_lag": best_lag,
         "p_value": float(best_pvalue),
+        "us_to_india_best_lag": us_best_lag,
+        "us_to_india_p_value": float(us_best_pvalue),
         "interpretation": interpretation,
     }
