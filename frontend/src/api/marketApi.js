@@ -24,6 +24,11 @@ export const fetchForecast = async () => {
   return res.data;
 };
 
+export const fetchForecastMetrics = async () => {
+  const res = await api.get("/ml-forecast-metrics");
+  return res.data;
+};
+
 export const fetchNetwork = async () => {
   const res = await api.get("/contagion-network");
   return res.data;

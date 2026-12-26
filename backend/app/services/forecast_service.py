@@ -1,7 +1,6 @@
 import pandas as pd
 import numpy as np
 from xgboost import XGBRegressor, DMatrix
-from sklearn.model_selection import train_test_split
 from app.services.risk_service import compute_risk_index
 
 
@@ -13,6 +12,16 @@ LEGACY_TO_CANONICAL = {
     "india_vix": "india_vix_close",
     "global_vix": "us_vix_close",
     "fx": "india_fx_close",
+}
+
+TARGET_COL = "target_next_day_risk"
+TEST_SIZE = 0.2
+MODEL_PARAMS = {
+    "n_estimators": 100,
+    "max_depth": 3,
+    "learning_rate": 0.05,
+    "objective": "reg:squarederror",
+    "random_state": 42,
 }
 
 
@@ -168,15 +177,17 @@ def build_forecast_features(prices: pd.DataFrame) -> pd.DataFrame:
     features["risk_ma_5"] = features["risk_index"].rolling(5).mean()
 
     # target = next day's risk
-    features["target_next_day_risk"] = features["risk_index"].shift(-1)
+    features[TARGET_COL] = features["risk_index"].shift(-1)
 
     features = features.dropna(axis=1, how="all")
-    features = features.dropna()
+    # The newest row has no target yet, but it is the one to forecast from, so keep it.
+    features = features.dropna(subset=[col for col in features.columns if col != TARGET_COL])
     return features
 
 
 def _select_feature_columns(df: pd.DataFrame) -> list[str]:
     base_feature_cols = [
+        "risk_index",
         "risk_lag_1",
         "risk_lag_2",
         "risk_lag_3",
@@ -192,7 +203,7 @@ def _select_feature_columns(df: pd.DataFrame) -> list[str]:
     dynamic_feature_cols = [
         col
         for col in df.columns
-        if col not in {"target_next_day_risk", "risk_index", *feature_cols}
+        if col not in {TARGET_COL, *feature_cols}
     ]
     numeric_dynamic_feature_cols = [
         col for col in dynamic_feature_cols if pd.api.types.is_numeric_dtype(df[col])
@@ -201,12 +212,25 @@ def _select_feature_columns(df: pd.DataFrame) -> list[str]:
     return feature_cols
 
 
+def _split_index(row_count: int, test_size: float = TEST_SIZE) -> int:
+    split_idx = int(round(row_count * (1.0 - float(test_size))))
+    return max(1, min(split_idx, row_count - 1))
+
+
+def _fit_change_model(df: pd.DataFrame, feature_cols: list[str]) -> XGBRegressor:
+    # Learn the move from today's risk rather than its level: risk changes slowly, and
+    # predicting the level directly was less accurate than assuming no change at all.
+    model = XGBRegressor(**MODEL_PARAMS)
+    model.fit(df[feature_cols], df[TARGET_COL].astype(float) - df["risk_index"])
+    return model
+
+
 def compute_xgboost_forecast_metrics(
     prices: pd.DataFrame,
-    test_size: float = 0.2,
+    test_size: float = TEST_SIZE,
     eps: float = 1e-6,
 ) -> dict:
-    df = build_forecast_features(prices)
+    df = build_forecast_features(prices).dropna(subset=[TARGET_COL])
 
     if df.empty:
         return {
@@ -244,29 +268,14 @@ def compute_xgboost_forecast_metrics(
             "feature_count": len(feature_cols),
         }
 
-    X = df[feature_cols]
-    y = df["target_next_day_risk"].astype(float)
+    split_idx = _split_index(len(df), test_size)
+    train, test = df.iloc[:split_idx], df.iloc[split_idx:]
 
-    split_idx = int(round(len(df) * (1.0 - float(test_size))))
-    split_idx = max(1, min(split_idx, len(df) - 1))
+    model = _fit_change_model(train, feature_cols)
 
-    X_train = X.iloc[:split_idx]
-    y_train = y.iloc[:split_idx]
-    X_test = X.iloc[split_idx:]
-    y_test = y.iloc[split_idx:]
-
-    model_params = {
-        "n_estimators": 100,
-        "max_depth": 3,
-        "learning_rate": 0.05,
-        "objective": "reg:squarederror",
-        "random_state": 42,
-    }
-    model = XGBRegressor(**model_params)
-    model.fit(X_train, y_train)
-
-    y_pred = model.predict(X_test).astype(float)
-    y_true = y_test.to_numpy(dtype=float)
+    current_risk = test["risk_index"].to_numpy(dtype=float)
+    y_pred = current_risk + model.predict(test[feature_cols]).astype(float)
+    y_true = test[TARGET_COL].to_numpy(dtype=float)
 
     errors = y_true - y_pred
     mae = float(np.mean(np.abs(errors)))
@@ -275,28 +284,31 @@ def compute_xgboost_forecast_metrics(
     denom = np.maximum(np.abs(y_true), float(eps))
     mape = float(np.mean(np.abs(errors) / denom) * 100.0)
 
-    current_risk = df.loc[X_test.index, "risk_index"].to_numpy(dtype=float)
+    # What you would get by simply assuming tomorrow equals today.
+    baseline_mae = float(np.mean(np.abs(y_true - current_risk)))
+
     actual_dir = np.sign(y_true - current_risk)
     pred_dir = np.sign(y_pred - current_risk)
     directional_accuracy = float(np.mean(actual_dir == pred_dir) * 100.0)
 
-    test_start = X_test.index.min()
-    test_end = X_test.index.max()
+    test_start = test.index.min()
+    test_end = test.index.max()
     test_start_str = test_start.strftime("%Y-%m-%d") if hasattr(test_start, "strftime") else str(test_start)
     test_end_str = test_end.strftime("%Y-%m-%d") if hasattr(test_end, "strftime") else str(test_end)
 
     return {
         "detail": "ok",
         "mae": round(mae, 6),
+        "baseline_mae": round(baseline_mae, 6),
         "rmse": round(rmse, 6),
         "mape": round(mape, 6),
         "directional_accuracy": round(directional_accuracy, 2),
-        "n_train": int(len(X_train)),
-        "n_test": int(len(X_test)),
+        "n_train": int(len(train)),
+        "n_test": int(len(test)),
         "test_start_date": test_start_str,
         "test_end_date": test_end_str,
         "feature_count": int(len(feature_cols)),
-        "model_params": model_params,
+        "model_params": MODEL_PARAMS,
     }
 
 def run_xgboost_forecast(prices: pd.DataFrame) -> dict:
@@ -312,9 +324,10 @@ def run_xgboost_forecast(prices: pd.DataFrame) -> dict:
     )
 
     feature_cols = _select_feature_columns(df)
+    labelled = df.dropna(subset=[TARGET_COL])
+    current_risk = float(df["risk_index"].iloc[-1])
 
-    if not feature_cols:
-        last_value = float(df["risk_index"].iloc[-1])
+    if not feature_cols or len(labelled) < 50:
         _print_forecast_summary(
             model_name="fallback_last_value",
             data_last_updated=latest_date_str,
@@ -325,46 +338,20 @@ def run_xgboost_forecast(prices: pd.DataFrame) -> dict:
             confidence_note=confidence_note,
         )
         return {
-            "forecast_next_day_risk": last_value,
+            "data_last_updated": latest_date_str,
+            "current_risk": round(current_risk, 2),
+            "predicted_change": 0.0,
+            "forecast_next_day_risk": round(current_risk, 2),
             "method": "fallback_last_value",
             "model_error_mae": None,
         }
 
-    X = df[feature_cols]
-    y = df["target_next_day_risk"]
+    # Same training rows as the metrics endpoint, so its error describes this model.
+    model = _fit_change_model(labelled.iloc[:_split_index(len(labelled))], feature_cols)
 
-    if len(df) < 50:
-        last_value = float(df["risk_index"].iloc[-1])
-        _print_forecast_summary(
-            model_name="fallback_last_value",
-            data_last_updated=latest_date_str,
-            training_window=training_window,
-            markets_used=markets_used,
-            lag_selected=lag_selected,
-            forecast_horizon=forecast_horizon,
-            confidence_note=confidence_note,
-        )
-        return {
-            "forecast_next_day_risk": last_value,
-            "method": "fallback_last_value",
-            "model_error_mae": None,
-        }
-
-    X_train, _, y_train, _ = train_test_split(
-        X, y, shuffle=False, test_size=0.2
-    )
-
-    model = XGBRegressor(
-        n_estimators=100,
-        max_depth=3,
-        learning_rate=0.05,
-        objective="reg:squarederror",
-        random_state=42
-    )
-    model.fit(X_train, y_train)
-
-    latest_features = X.iloc[[-1]]
-    next_day_forecast = float(model.predict(latest_features)[0])
+    latest_features = df[feature_cols].iloc[[-1]]
+    predicted_change = float(model.predict(latest_features)[0])
+    next_day_forecast = min(max(current_risk + predicted_change, 0.0), 100.0)
 
     sorted_feature_importance = sorted(
         zip(feature_cols, model.feature_importances_),
@@ -372,7 +359,7 @@ def run_xgboost_forecast(prices: pd.DataFrame) -> dict:
         reverse=True,
     )
 
-    # pred_contribs provides SHAP-like feature contributions from the trained booster.
+    # pred_contribs provides SHAP-like feature contributions to the predicted change.
     dmatrix_latest = DMatrix(latest_features, feature_names=feature_cols)
     contribs = model.get_booster().predict(dmatrix_latest, pred_contribs=True)[0]
     shap_like_pairs = list(zip(feature_cols, contribs[:-1]))
@@ -396,6 +383,8 @@ def run_xgboost_forecast(prices: pd.DataFrame) -> dict:
     )
     return {
         "data_last_updated": latest_date_str,
+        "current_risk": round(current_risk, 2),
+        "predicted_change": round(round(next_day_forecast, 2) - round(current_risk, 2), 2),
         "forecast_next_day_risk": round(next_day_forecast, 2),
         "method": "xgboost_regressor",
         "feature_importance": {
