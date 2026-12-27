@@ -1,6 +1,8 @@
 import { Suspense, useMemo, useState } from "react";
 import Plot from "./Plot";
+import LoadState from "./LoadState";
 import RangeButtons from "./RangeButtons";
+import Section from "./Section";
 import { COLORS, FONT_SANS } from "../theme";
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -212,7 +214,10 @@ const applyPeriod = (row, periodKey) => {
   };
 };
 
-const ContagionNetwork = ({ data, macroScores = {} }) => {
+const MAP_HEIGHT = "h-[160px] sm:h-[360px]";
+
+const ContagionNetwork = ({ state, macroScores = {} }) => {
+  const data = state.data;
   const [periodLabel, setPeriodLabel] = useState("All");
   const period = PERIODS.find((option) => option.label === periodLabel);
 
@@ -333,39 +338,12 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
     []
   );
 
-  if (!markets.length && !hasPeriods) {
-    return (
-      <div className="rounded-lg border border-line bg-page p-8 text-center">
-        <h3 className="text-lg font-semibold text-ink mb-2">India-Centric Global Influence Map</h3>
-        <p className="text-sm text-soft">No country-level influence data is available yet. Please refresh after data processing completes.</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h3 className="text-lg font-semibold text-ink">India-Centric Global Influence Map</h3>
-          <p className="text-sm text-soft mt-1">
-            How closely each market moves with India on the same day. 1 means they always move together, 0 means
-            no link, and below 0 means they tend to move in opposite directions.
-          </p>
-        </div>
-        {hasPeriods && (
-          <RangeButtons
-            groupLabel="Correlation time period"
-            options={PERIODS}
-            selected={periodLabel}
-            onSelect={setPeriodLabel}
-          />
-        )}
-      </div>
-
+  const content = (
+    <div className="space-y-4">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-center">
         <div className="overflow-hidden rounded-lg border border-line bg-page p-2 md:p-3">
-          <Suspense fallback={<div className="h-[160px] sm:h-[360px] flex items-center justify-center text-soft">Loading map...</div>}>
-            <div className="h-[160px] sm:h-[360px]">
+          <Suspense fallback={<div className={`${MAP_HEIGHT} animate-pulse rounded-md bg-line/60`} />}>
+            <div className={MAP_HEIGHT}>
               <Plot
                 data={mapTrace}
                 layout={mapLayout}
@@ -386,7 +364,7 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
         </div>
 
         <div>
-          <h4 className="font-semibold text-ink">Correlation with India</h4>
+          <h3 className="font-semibold text-ink">Correlation with India</h3>
           {hasPeriods && (
             <p role="status" className="mt-1 text-xs text-muted">
               {markets.length ? period.description : "Not enough data for this period."}
@@ -416,6 +394,34 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
         US markets open after India&apos;s close, so much of their effect on India shows up the next day and not in these same-day figures.
       </p>
     </div>
+  );
+
+  return (
+    <Section
+      id="map"
+      title="How closely markets move with India"
+      description="Same-day correlation. 1 means a market always moves with India, 0 means no link, and below 0 means it tends to move the opposite way."
+      actions={
+        hasPeriods && (
+          <RangeButtons
+            groupLabel="Correlation time period"
+            options={PERIODS}
+            selected={periodLabel}
+            onSelect={setPeriodLabel}
+          />
+        )
+      }
+    >
+      <LoadState state={state} name="the map" height={420}>
+        {() =>
+          markets.length || hasPeriods ? (
+            content
+          ) : (
+            <p className="text-sm text-soft">No market data is available yet.</p>
+          )
+        }
+      </LoadState>
+    </Section>
   );
 };
 

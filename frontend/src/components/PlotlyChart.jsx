@@ -1,6 +1,7 @@
 import { Suspense, useMemo, useState } from 'react';
-import LoadingSpinner from './LoadingSpinner';
+import LoadState from './LoadState';
 import RangeButtons from './RangeButtons';
+import Section from './Section';
 import Plot from './Plot';
 import { COLORS, FONT_MONO, FONT_SANS } from '../theme';
 
@@ -34,7 +35,8 @@ const rangeStart = (latestDay, months) => {
   return start.toISOString().slice(0, 10);
 };
 
-const PlotlyChart = ({ history = [], height = 360, className = '' }) => {
+const PlotlyChart = ({ state, height = 360, className = '' }) => {
+  const history = state.data?.history;
   const [rangeLabel, setRangeLabel] = useState('6M');
 
   const chartData = useMemo(() => {
@@ -102,7 +104,7 @@ const PlotlyChart = ({ history = [], height = 360, className = '' }) => {
       paper_bgcolor: 'rgba(0,0,0,0)',
       plot_bgcolor: 'rgba(0,0,0,0)',
       font: { color: COLORS.muted, family: FONT_SANS },
-      margin: { t: 20, r: 16, b: 56, l: 64 },
+      margin: { t: 8, r: 16, b: 40, l: 40 },
       dragmode: false,
       hovermode: 'closest',
       showlegend: false,
@@ -131,16 +133,13 @@ const PlotlyChart = ({ history = [], height = 360, className = '' }) => {
       hoverdistance: 100,
       spikedistance: -1,
       xaxis: {
-        title: { text: 'Date' },
         type: 'date',
-        tickformat: '%Y-%m-%d',
         tickfont: { family: FONT_MONO },
         gridcolor: COLORS.line,
         zerolinecolor: COLORS.line,
         automargin: true,
       },
       yaxis: {
-        title: { text: 'Risk Index' },
         gridcolor: COLORS.line,
         zerolinecolor: COLORS.line,
         tickformat: '.0f',
@@ -162,38 +161,40 @@ const PlotlyChart = ({ history = [], height = 360, className = '' }) => {
     []
   );
 
-  if (!chartData.traces.length) {
-    return (
-      <div className={`panel w-full p-4 md:p-5 ${className}`}>
-        <h3 className="text-lg font-semibold text-ink mb-3">Risk Index Over Time</h3>
-        <div className="rounded-lg border border-line bg-page p-3 text-sm text-soft">
-          No risk history available.
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <Suspense fallback={<LoadingSpinner message="Loading chart..." />}>
-      <div className={`panel w-full p-4 md:p-5 ${className}`}>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold text-ink">Risk Index Over Time</h3>
+    <Section
+      id="history"
+      title="Risk score over time"
+      className={className}
+      actions={
+        history?.length > 0 && (
           <RangeButtons
             groupLabel="Chart time range"
             options={RANGES}
             selected={rangeLabel}
             onSelect={setRangeLabel}
           />
-        </div>
-        <Plot
-          data={chartData.traces}
-          layout={layout}
-          config={config}
-          style={{ width: '100%', height }}
-          useResizeHandler={true}
-        />
-      </div>
-    </Suspense>
+        )
+      }
+    >
+      <LoadState state={state} name="the risk history" height={height}>
+        {() =>
+          chartData.traces.length ? (
+            <Suspense fallback={<div className="animate-pulse rounded-md bg-line/60" style={{ height }} />}>
+              <Plot
+                data={chartData.traces}
+                layout={layout}
+                config={config}
+                style={{ width: '100%', height }}
+                useResizeHandler={true}
+              />
+            </Suspense>
+          ) : (
+            <p className="text-sm text-soft">No risk history available.</p>
+          )
+        }
+      </LoadState>
+    </Section>
   );
 };
 

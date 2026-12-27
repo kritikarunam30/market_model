@@ -4,6 +4,7 @@ import DataFreshness from "../components/DataFreshness";
 import LoadState from "../components/LoadState";
 import MetricCard from "../components/MetricCard";
 import PlotlyChart from "../components/PlotlyChart";
+import Section from "../components/Section";
 import {
   fetchRiskIndex,
   fetchVarAnalysis,
@@ -68,116 +69,88 @@ export default function Dashboard() {
   );
 
   return (
-    <div className="min-h-screen">
-      <section className="py-10 px-4">
-        <div className="max-w-7xl mx-auto">
+    <main className="mx-auto max-w-7xl space-y-4 px-4 py-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold text-ink md:text-3xl">Market Contagion Dashboard</h1>
+          <p className="mt-1 text-soft">
+            How stressed India&apos;s market is, what is driving it, and which markets it follows.
+          </p>
+        </div>
+        <div className="shrink-0">
+          <DataFreshness date={risk?.current?.date} />
+        </div>
+      </header>
 
-          <div className="relative z-10">
-            <h1 className="text-2xl md:text-3xl font-semibold mb-4 text-center">
-              <span className="text-ink">
-                Market Contagion Dashboard
-              </span>
-            </h1>
-            <p className="text-center text-soft max-w-3xl mx-auto mb-4">
-              Monitor cross-market spillovers, forecast risk levels, and inspect network contagion using the latest available data.
-            </p>
-            <div className="text-center mb-12">
-              <DataFreshness date={risk?.current?.date} />
-            </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <MetricCard {...riskCard(risk)} state={riskState} />
+        <PlotlyChart state={riskState} className="lg:col-span-2" />
+      </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <MetricCard {...riskCard(risk)} state={riskState} />
-              <MetricCard {...timingCard(varState.data)} state={varState} />
-              <MetricCard {...sourceCard(grangerState.data)} state={grangerState} />
-              <MetricCard {...forecastCard(forecastState.data, forecastMetrics)} state={forecastState} />
-            </div>
-
-            <div className="panel p-4 md:p-6 mt-8 mb-8">
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <h2 className="text-xl font-semibold text-ink">Country Macro Stress Score</h2>
-                <div className="w-full md:w-64">
-                  <label className="text-xs uppercase tracking-wide text-muted mb-1 block">
-                    Select Country
-                  </label>
-                  <select
-                    value={selectedCountry}
-                    onChange={(e) => setSelectedCountry(e.target.value)}
-                    className="w-full rounded-md border border-line bg-page px-3 py-2 text-ink transition-colors hover:border-muted focus:outline-none focus:ring-2 focus:ring-brand"
-                  >
-                    {countryOptions.map((option) => (
-                      <option key={option.code} value={option.code} className="bg-panel text-ink">
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
+      <Section
+        id="breakdown"
+        title="What makes up the score"
+        description="Contributions are percentage shares of the current composite risk score."
+      >
+        <LoadState state={riskState} name="the breakdown" height={110}>
+          {() => (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+              {BREAKDOWN_ITEMS.map((item) => (
+                <div key={item.key} className="rounded-md border border-line bg-page p-4">
+                  <p className="mb-2 text-xs uppercase tracking-wide text-muted">{item.label}</p>
+                  <p className="font-mono text-2xl font-semibold text-ink">
+                    {riskBreakdown?.[item.key] != null ? `${riskBreakdown[item.key]}%` : "N/A"}
+                  </p>
                 </div>
-              </div>
-              <LoadState state={riskState} name="the country scores" height={110}>
-                {() => (
-              <div className="mt-5 rounded-md border border-line bg-page p-4">
-                <p className="text-sm text-muted">
-                  {selectedCountryDetails?.label || "Selected Country"} macro stress score
-                </p>
-                <p className="mt-1 font-mono text-3xl font-semibold text-ink">
-                  {selectedCountryDetails?.score != null ? selectedCountryDetails.score : "N/A"}
-                </p>
-                <p className="text-xs text-muted mt-2">
-                  Score normalized to 0-100 using market equity, VIX, FX, rates, and commodity indicators.
-                </p>
-              </div>
-                )}
-              </LoadState>
+              ))}
             </div>
+          )}
+        </LoadState>
+      </Section>
 
-            <div className="panel p-4 md:p-6 mb-8">
-              <h2 className="text-xl font-semibold mb-5 text-center text-ink">
-                Breakdown of Risk Score
-              </h2>
-              <LoadState state={riskState} name="the breakdown" height={110}>
-                {() => (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-                {BREAKDOWN_ITEMS.map((item) => (
-                  <div key={item.key} className="rounded-md border border-line bg-page p-4">
-                    <p className="text-xs uppercase tracking-wide text-muted mb-2">{item.label}</p>
-                    <p className="font-mono text-2xl font-semibold text-ink">
-                      {riskBreakdown?.[item.key] != null ? `${riskBreakdown[item.key]}%` : "N/A"}
-                    </p>
-                  </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <MetricCard {...forecastCard(forecastState.data, forecastMetrics)} state={forecastState} />
+        <MetricCard {...timingCard(varState.data)} state={varState} />
+        <MetricCard {...sourceCard(grangerState.data)} state={grangerState} />
+      </div>
+
+      <Section
+        id="countries"
+        title="Country macro stress"
+        actions={
+          countryOptions.length > 0 && (
+            <select
+                value={selectedCountry}
+                onChange={(e) => setSelectedCountry(e.target.value)}
+                className="w-full rounded-md border border-line bg-page px-3 py-2 text-ink transition-colors hover:border-muted focus:outline-none focus:ring-2 focus:ring-brand"
+              >
+                {countryOptions.map((option) => (
+                  <option key={option.code} value={option.code} className="bg-panel text-ink">
+                    {option.label}
+                  </option>
                 ))}
-              </div>
-                )}
-              </LoadState>
-              <p className="text-sm text-muted mt-4">
-                Contributions are percentage shares of the current composite risk score.
-              </p>         
+              </select>
+          )
+        }
+      >
+        <LoadState state={riskState} name="the country scores" height={110}>
+          {() => (
+            <div className="rounded-md border border-line bg-page p-4">
+              <p className="text-sm text-muted">
+                {selectedCountryDetails?.label || "Selected Country"} macro stress score
+              </p>
+              <p className="mt-1 font-mono text-3xl font-semibold text-ink">
+                {selectedCountryDetails?.score != null ? selectedCountryDetails.score : "N/A"}
+              </p>
+              <p className="mt-2 text-xs text-muted">
+                Score normalized to 0-100 using market equity, VIX, FX, rates, and commodity indicators.
+              </p>
             </div>
-          </div>
-        </div>
-      </section>
+          )}
+        </LoadState>
+      </Section>
 
-      <section className="py-10 px-4 border-t border-line">
-        <div className="max-w-7xl mx-auto">      
-          <h2 className="text-xl font-semibold mb-5 text-center text-ink">
-            Time Series Visualization
-          </h2>
-          <LoadState state={riskState} name="the risk history" height={450}>
-            {(data) => <PlotlyChart history={data.history} />}
-          </LoadState>
-        </div>
-      </section>
-
-      <section className="py-10 px-4 border-t border-line">
-        <div className="max-w-7xl mx-auto">
-          <h2 className="text-xl font-semibold mb-5 text-center text-ink">
-            India-Centric Global Influence Map
-          </h2>
-          <div className="panel p-4 md:p-6">
-            <LoadState state={networkState} name="the map" height={500}>
-              {(data) => <ContagionNetwork data={data} macroScores={marketMacroScores} />}
-            </LoadState>
-          </div>
-        </div>
-      </section>
-    </div>
+      <ContagionNetwork state={networkState} macroScores={marketMacroScores} />
+    </main>
   );
 }
