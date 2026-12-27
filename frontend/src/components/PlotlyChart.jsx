@@ -1,11 +1,9 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import LoadingSpinner from './LoadingSpinner';
 import RangeButtons from './RangeButtons';
-import PlotModule from "react-plotly.js";
+import Plot from './Plot';
 import { fetchRiskIndex } from '../api/marketApi';
 import { COLORS, FONT_MONO, FONT_SANS } from '../theme';
-
-const Plot = PlotModule?.default?.default ?? PlotModule?.default ?? PlotModule;
 
 const COLOR_BY_RISK = {
   low: COLORS.muted,

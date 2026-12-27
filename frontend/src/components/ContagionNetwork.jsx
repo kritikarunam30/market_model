@@ -1,16 +1,7 @@
 import { Suspense, useMemo, useState } from "react";
-import PlotModule from "react-plotly.js";
-import worldOutline from "plotly.js/dist/topojson/world_110m.json";
+import Plot from "./Plot";
 import RangeButtons from "./RangeButtons";
 import { COLORS, FONT_SANS } from "../theme";
-
-const Plot = PlotModule?.default?.default ?? PlotModule?.default ?? PlotModule;
-
-// Plotly otherwise downloads this outline from its own site on every visit, and throws an
-// error if the map is closed before the download finishes.
-window.PlotlyGeoAssets ??= {};
-window.PlotlyGeoAssets.topojson ??= {};
-window.PlotlyGeoAssets.topojson.world_110m = worldOutline;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
