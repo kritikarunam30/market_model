@@ -22,7 +22,7 @@ const toNumberOrNull = (value) => {
 
 const formatNumeric = (value, decimals = 3) => {
   const parsed = toNumberOrNull(value);
-  return parsed == null ? "N/A" : parsed.toFixed(decimals);
+  return parsed == null ? "N/A" : parsed.toFixed(decimals).replace(/^-(0\.?0*)$/, "$1");
 };
 
 const formatLabel = (value) => {
@@ -72,13 +72,20 @@ const MARKET_TO_ISO3 = {
   ca: "CAN",
 };
 
+const TOGETHER_COLORS = ["#facc15", "#f97316", "#dc2626"];
+const OPPOSITE_COLORS = ["#7dd3fc", "#2563eb"];
+
+// Runs from -1 to 1: blues for moving in opposite directions, warm colours for moving together.
 const CORRELATION_COLORS = [
-  [0, "#facc15"],
-  [0.5, "#f97316"],
-  [1, "#dc2626"],
+  [0, OPPOSITE_COLORS[1]],
+  [0.5, OPPOSITE_COLORS[0]],
+  [0.5, TOGETHER_COLORS[0]],
+  [0.75, TOGETHER_COLORS[1]],
+  [1, TOGETHER_COLORS[2]],
 ];
 
-const CORRELATION_GRADIENT = `linear-gradient(to right, ${CORRELATION_COLORS.map(([, color]) => color).join(", ")})`;
+const barGradient = (correlation) =>
+  `linear-gradient(to right, ${(correlation < 0 ? OPPOSITE_COLORS : TOGETHER_COLORS).join(", ")})`;
 
 const PERIODS = [
   {
@@ -223,13 +230,13 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
       rows
         .map((row) => applyPeriod(row, period.key))
         .filter((row) => row.influence_score != null)
-        .sort((a, b) => b.influence_score - a.influence_score)
+        .map((row) => ({ ...row, value: clamp(row.correlation_score ?? row.influence_score, -1, 1) }))
+        .sort((a, b) => b.value - a.value)
         .map((row) => ({
           key: normalizeMarketKey(row.market),
           name: macroScores?.[row.market]?.label || row.country || formatLabel(row.market),
-          // Colour and bar length show the strength; the number keeps its sign.
-          strength: clamp(row.influence_score, 0, 1),
-          correlation: formatNumeric(row.correlation_score ?? row.influence_score, 2),
+          value: row.value,
+          correlation: formatNumeric(row.value, 2),
           stress: formatNumeric(
             toNumberOrNull(row?.macro_score) ?? toNumberOrNull(row?.macroStressScore) ?? resolveMacroScore(row?.market, macroScores),
             2
@@ -250,8 +257,8 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
         type: "choropleth",
         locationmode: "ISO-3",
         locations: shapes.map((market) => market.iso3),
-        z: shapes.map((market) => market.strength),
-        zmin: 0,
+        z: shapes.map((market) => market.value),
+        zmin: -1,
         zmax: 1,
         colorscale: CORRELATION_COLORS,
         showscale: false,
@@ -271,8 +278,8 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
         textfont: { color: "#ffffff", size: 12 },
         marker: {
           size: 11,
-          color: points.map((market) => market.strength),
-          cmin: 0,
+          color: points.map((market) => market.value),
+          cmin: -1,
           cmax: 1,
           colorscale: CORRELATION_COLORS,
           line: { color: "#ffffff", width: 1 },
@@ -347,7 +354,8 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
         <div>
           <h3 className="text-xl font-semibold text-white">India-Centric Global Influence Map</h3>
           <p className="text-sm text-gray-300 mt-1">
-            How closely each market moves with India on the same day. 1 means they always move together, 0 means no link.
+            How closely each market moves with India on the same day. 1 means they always move together, 0 means
+            no link, and below 0 means they tend to move in opposite directions.
           </p>
         </div>
         {hasPeriods && (
@@ -393,7 +401,10 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
                 <div aria-hidden="true" className="mt-1 h-2 overflow-hidden rounded-full bg-white/10">
                   <div
                     className="h-full"
-                    style={{ background: CORRELATION_GRADIENT, clipPath: `inset(0 ${(1 - market.strength) * 100}% 0 0 round 9999px)` }}
+                    style={{
+                      background: barGradient(market.value),
+                      clipPath: `inset(0 ${(1 - Math.abs(market.value)) * 100}% 0 0 round 9999px)`,
+                    }}
                   />
                 </div>
                 <p className="mt-1 text-xs text-gray-400">Macro stress score: {market.stress}</p>
