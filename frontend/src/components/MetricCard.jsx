@@ -1,10 +1,21 @@
+import LoadState from './LoadState';
+
 const BADGE_COLORS = {
   low: 'border-muted/40 bg-muted/10 text-soft',
   medium: 'border-caution/40 bg-caution/10 text-caution',
   high: 'border-danger/40 bg-danger/10 text-danger',
 };
 
-const MetricCard = ({ title, value, unit, badge, subtitle, changes, details, trend, icon }) => {
+const MetricCard = ({ title, value, unit, badge, subtitle, changes, details, trend, icon, state }) => {
+  if (state && !state.data) {
+    return (
+      <div className="panel p-5">
+        <p className="mb-3 text-sm text-muted">{title}</p>
+        <LoadState state={state} name={`the ${title.toLowerCase()}`} />
+      </div>
+    );
+  }
+
   const trendColor = !trend ? 'text-soft' : trend > 0 ? 'text-danger' : 'text-soft';
 
   const isNumber = Number.isFinite(Number.parseFloat(value)) && unit != null;

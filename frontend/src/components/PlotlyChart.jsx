@@ -1,8 +1,7 @@
-import { Suspense, useEffect, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import LoadingSpinner from './LoadingSpinner';
 import RangeButtons from './RangeButtons';
 import Plot from './Plot';
-import { fetchRiskIndex } from '../api/marketApi';
 import { COLORS, FONT_MONO, FONT_SANS } from '../theme';
 
 const COLOR_BY_RISK = {
@@ -35,46 +34,11 @@ const rangeStart = (latestDay, months) => {
   return start.toISOString().slice(0, 10);
 };
 
-const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, className = '' }) => {
-  const [localHistory, setLocalHistory] = useState([]);
-  const [localLoading, setLocalLoading] = useState(false);
-  const [localError, setLocalError] = useState('');
+const PlotlyChart = ({ history = [], height = 360, className = '' }) => {
   const [rangeLabel, setRangeLabel] = useState('6M');
 
-  const hasExternalHistory = Array.isArray(history) && history.length > 0;
-
-  useEffect(() => {
-    if (hasExternalHistory) return;
-
-    let isMounted = true;
-    const loadRiskHistory = async () => {
-      setLocalLoading(true);
-      setLocalError('');
-      try {
-        const response = await fetchRiskIndex();
-        if (!isMounted) return;
-        setLocalHistory(Array.isArray(response?.history) ? response.history : []);
-      } catch (loadErr) {
-        if (!isMounted) return;
-        setLocalError(loadErr?.response?.data?.detail || loadErr?.message || 'Failed to load risk data');
-      } finally {
-        if (isMounted) setLocalLoading(false);
-      }
-    };
-
-    loadRiskHistory();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [hasExternalHistory]);
-
-  const effectiveHistory = hasExternalHistory ? history : localHistory;
-  const displayLoading = Boolean(loading || (!hasExternalHistory && localLoading));
-  const displayError = error || (!hasExternalHistory ? localError : '');
-
   const chartData = useMemo(() => {
-    const allPoints = (Array.isArray(effectiveHistory) ? effectiveHistory : [])
+    const allPoints = (Array.isArray(history) ? history : [])
       .filter((row) => row && row.date && row.risk_index != null)
       .map((row) => ({
         date: toDay(row.date),
@@ -131,7 +95,7 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
         },
       ],
     };
-  }, [effectiveHistory, rangeLabel]);
+  }, [history, rangeLabel]);
 
   const layout = useMemo(
     () => ({
@@ -197,26 +161,6 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
     }),
     []
   );
-
-  if (displayLoading) {
-    return (
-      <div className={`panel w-full p-4 md:p-5 ${className}`}>
-        <h3 className="text-lg font-semibold text-ink mb-3">Risk Index Over Time</h3>
-        <LoadingSpinner message="Loading risk chart..." />
-      </div>
-    );
-  }
-
-  if (displayError) {
-    return (
-      <div className={`panel w-full p-4 md:p-5 ${className}`}>
-        <h3 className="text-lg font-semibold text-ink mb-3">Risk Index Over Time</h3>
-        <div className="rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
-          Failed to load risk chart data: {displayError}
-        </div>
-      </div>
-    );
-  }
 
   if (!chartData.traces.length) {
     return (

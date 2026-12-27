@@ -23,7 +23,7 @@ const describeLevel = (context) => {
     : `Higher than ${percent}% of days since ${since}.`;
 };
 
-const riskCard = (risk) => {
+export const riskCard = (risk) => {
   const current = risk?.current;
   return {
     title: "Systemic Risk Score",
@@ -40,7 +40,7 @@ const riskCard = (risk) => {
   };
 };
 
-const timingCard = (varData) => {
+export const timingCard = (varData) => {
   const driver = varData?.strongest_driver;
   if (driver?.lag_days == null) {
     return {
@@ -60,7 +60,7 @@ const timingCard = (varData) => {
   };
 };
 
-const sourceCard = (granger) => {
+export const sourceCard = (granger) => {
   if (!granger?.top_source) {
     return {
       title: "Contagion Source",
@@ -82,7 +82,7 @@ const sourceCard = (granger) => {
   };
 };
 
-const forecastCard = (forecast, metrics) => {
+export const forecastCard = (forecast, metrics) => {
   const card = {
     title: "Next-Day Risk Forecast",
     value: forecast?.forecast_next_day_risk?.toFixed(2) ?? "N/A",
@@ -118,10 +118,3 @@ const forecastCard = (forecast, metrics) => {
       `${noChangeError.toFixed(2)} for assuming no change. ${forecast.confidence_note ?? ""}`.trim(),
   };
 };
-
-export const buildMetricCards = ({ risk, varData, grangerData, forecastData, forecastMetrics }) => [
-  riskCard(risk),
-  timingCard(varData),
-  sourceCard(grangerData),
-  forecastCard(forecastData, forecastMetrics),
-];

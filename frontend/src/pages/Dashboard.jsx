@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import ContagionNetwork from "../components/ContagionNetwork";
 import DataFreshness from "../components/DataFreshness";
+import LoadState from "../components/LoadState";
 import MetricCard from "../components/MetricCard";
 import PlotlyChart from "../components/PlotlyChart";
 import {
@@ -11,7 +12,8 @@ import {
   fetchForecastMetrics,
   fetchNetwork,
 } from "../api/marketApi";
-import { buildMetricCards } from "./metricCards";
+import useApi from "../api/useApi";
+import { forecastCard, riskCard, sourceCard, timingCard } from "./metricCards";
 
 const BREAKDOWN_ITEMS = [
   {
@@ -38,14 +40,14 @@ const BREAKDOWN_ITEMS = [
 
 export default function Dashboard() {
   const [selectedCountry, setSelectedCountry] = useState("india");
-  const [risk, setRisk] = useState(null);
-  const [varData, setVarData] = useState(null);
-  const [grangerData, setGrangerData] = useState(null);
-  const [forecastData, setForecastData] = useState(null);
-  const [forecastMetrics, setForecastMetrics] = useState(null);
-  const [network, setNetwork] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const riskState = useApi(fetchRiskIndex);
+  const varState = useApi(fetchVarAnalysis);
+  const grangerState = useApi(fetchGrangerAnalysis);
+  const forecastState = useApi(fetchForecast);
+  const networkState = useApi(fetchNetwork);
+  // Only adds context to the forecast card, which works without it.
+  const { data: forecastMetrics } = useApi(fetchForecastMetrics);
+  const risk = riskState.data;
   const riskBreakdown = risk?.current?.breakdown;
   const marketMacroScores = risk?.current?.market_macro_scores || {};
 
@@ -64,63 +66,6 @@ export default function Dashboard() {
       || (countryOptions.length ? marketMacroScores[countryOptions[0].code] : null),
     [marketMacroScores, selectedCountry, countryOptions]
   );
-
-  const metricCards = buildMetricCards({ risk, varData, grangerData, forecastData, forecastMetrics });
-
-  useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      setError("");
-      try {
-        const [riskData, varRes, grangerRes, forecastRes, metricsRes, networkData] =
-          await Promise.all([
-            fetchRiskIndex(),
-            fetchVarAnalysis(),
-            fetchGrangerAnalysis(),
-            fetchForecast(),
-            // Only adds context to the forecast card, so don't fail the page without it.
-            fetchForecastMetrics().catch(() => null),
-            fetchNetwork(),
-          ]);
-
-        setRisk(riskData);
-        setVarData(varRes);
-        setGrangerData(grangerRes);
-        setForecastData(forecastRes);
-        setForecastMetrics(metricsRes);
-        setNetwork(networkData);
-      } catch (e) {
-        setError(e?.response?.data?.detail || e.message || "Failed to load dashboard");
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-  }, []);
-
-  useEffect(() => {
-    const availableCodes = Object.keys(marketMacroScores);
-    if (!availableCodes.length) return;
-    if (!marketMacroScores[selectedCountry]) {
-      setSelectedCountry(availableCodes[0]);
-    }
-  }, [marketMacroScores, selectedCountry]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen px-4 py-20">
-        <div className="max-w-7xl mx-auto text-center text-soft">Loading...</div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen px-4 py-20">
-        <div className="max-w-7xl mx-auto text-center text-danger">Error: {error}</div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen">
@@ -141,9 +86,10 @@ export default function Dashboard() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {metricCards.map((card) => (
-                <MetricCard key={card.title} {...card} />
-              ))}
+              <MetricCard {...riskCard(risk)} state={riskState} />
+              <MetricCard {...timingCard(varState.data)} state={varState} />
+              <MetricCard {...sourceCard(grangerState.data)} state={grangerState} />
+              <MetricCard {...forecastCard(forecastState.data, forecastMetrics)} state={forecastState} />
             </div>
 
             <div className="panel p-4 md:p-6 mt-8 mb-8">
@@ -166,6 +112,8 @@ export default function Dashboard() {
                   </select>
                 </div>
               </div>
+              <LoadState state={riskState} name="the country scores" height={110}>
+                {() => (
               <div className="mt-5 rounded-md border border-line bg-page p-4">
                 <p className="text-sm text-muted">
                   {selectedCountryDetails?.label || "Selected Country"} macro stress score
@@ -177,12 +125,16 @@ export default function Dashboard() {
                   Score normalized to 0-100 using market equity, VIX, FX, rates, and commodity indicators.
                 </p>
               </div>
+                )}
+              </LoadState>
             </div>
 
             <div className="panel p-4 md:p-6 mb-8">
               <h2 className="text-xl font-semibold mb-5 text-center text-ink">
                 Breakdown of Risk Score
               </h2>
+              <LoadState state={riskState} name="the breakdown" height={110}>
+                {() => (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                 {BREAKDOWN_ITEMS.map((item) => (
                   <div key={item.key} className="rounded-md border border-line bg-page p-4">
@@ -193,6 +145,8 @@ export default function Dashboard() {
                   </div>
                 ))}
               </div>
+                )}
+              </LoadState>
               <p className="text-sm text-muted mt-4">
                 Contributions are percentage shares of the current composite risk score.
               </p>         
@@ -206,11 +160,9 @@ export default function Dashboard() {
           <h2 className="text-xl font-semibold mb-5 text-center text-ink">
             Time Series Visualization
           </h2>
-          <PlotlyChart
-            history={risk?.history}
-            loading={loading}
-            error={error}
-          />
+          <LoadState state={riskState} name="the risk history" height={450}>
+            {(data) => <PlotlyChart history={data.history} />}
+          </LoadState>
         </div>
       </section>
 
@@ -220,7 +172,9 @@ export default function Dashboard() {
             India-Centric Global Influence Map
           </h2>
           <div className="panel p-4 md:p-6">
-            <ContagionNetwork data={network} macroScores={marketMacroScores} />
+            <LoadState state={networkState} name="the map" height={500}>
+              {(data) => <ContagionNetwork data={data} macroScores={marketMacroScores} />}
+            </LoadState>
           </div>
         </div>
       </section>
