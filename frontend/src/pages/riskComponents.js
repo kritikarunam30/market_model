@@ -32,3 +32,8 @@ export const breakdownBars = (breakdown) =>
     .filter((item) => item.value != null)
     .sort((a, b) => b.value - a.value)
     .map((item) => ({ ...item, label: `${item.value.toFixed(1)}%` }));
+
+export const moverBars = (changes) =>
+  RISK_COMPONENTS.map(({ key, name }) => ({ key, name, value: changes?.[key] }))
+    .filter((item) => item.value != null)
+    .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));

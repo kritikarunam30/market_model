@@ -5,6 +5,7 @@ import DataFreshness from "../components/DataFreshness";
 import LoadState from "../components/LoadState";
 import MetricCard from "../components/MetricCard";
 import PlotlyChart from "../components/PlotlyChart";
+import ScoreMovers from "../components/ScoreMovers";
 import Section from "../components/Section";
 import {
   fetchRiskIndex,
@@ -62,7 +63,8 @@ export default function Dashboard() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <MetricCard {...riskCard(risk)} state={riskState} />
-        <PlotlyChart state={riskState} className="lg:col-span-2" />
+        <PlotlyChart state={riskState} className="lg:col-span-2 lg:row-span-2" />
+        <ScoreMovers state={riskState} />
       </div>
 
       <Section

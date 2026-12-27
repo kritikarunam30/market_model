@@ -2,6 +2,7 @@ from typing import Literal
 
 from fastapi import APIRouter
 import numpy as np
+import pandas as pd
 from app.services.data_service import fetch_market_data
 from app.services.risk_service import compute_risk_index
 
@@ -51,12 +52,21 @@ def _build_context(risk_df) -> dict:
     """How the latest score compares with every earlier day, and how it has moved."""
     risk = risk_df["risk_index"].astype(float)
     latest = float(risk.iloc[-1])
+    # Points each part adds to the score. They sum to the score itself.
+    points = pd.DataFrame({
+        name: risk_df[score_col].astype(float) * RISK_WEIGHTS[weight_key]
+        for name, score_col, weight_key in _COMPONENT_FIELDS
+    })
 
     return {
         "since": risk_df["date"].iloc[0],
         "percent_of_days_below": round(float((risk < latest).mean() * 100), 1),
         "changes": {
             period: round(latest - float(risk.iloc[-1 - days]), 2) if len(risk) > days else None
+            for period, days in CHANGE_PERIODS.items()
+        },
+        "component_changes": {
+            period: (points.iloc[-1] - points.iloc[-1 - days]).round(2).to_dict() if len(points) > days else None
             for period, days in CHANGE_PERIODS.items()
         },
     }
