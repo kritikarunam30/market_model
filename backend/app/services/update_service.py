@@ -1,4 +1,5 @@
 """Runs the market data update from the dashboard, for use on your own computer only."""
+import logging
 import shutil
 import subprocess
 import sys
@@ -8,6 +9,8 @@ import time
 from pathlib import Path
 
 from app.services.data_service import DATA_PATH
+
+logger = logging.getLogger(__name__)
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 # The download retries each batch with pauses, so allow well beyond its usual 30 seconds.
@@ -33,6 +36,7 @@ def start_update() -> bool:
 
 def _set_status(state: str, message: str) -> None:
     _status.update(state=state, message=message)
+    logger.log(logging.ERROR if state == "failed" else logging.INFO, "Data update %s: %s", state, message)
 
 
 def _run_script(name: str, folder: Path) -> subprocess.CompletedProcess:
@@ -96,6 +100,7 @@ def _run_update() -> None:
     except subprocess.TimeoutExpired:
         _set_status("failed", "The update took too long and was stopped.")
     except Exception as exc:
+        logger.exception("The data update stopped unexpectedly.")
         _set_status("failed", f"The update failed: {exc}")
     finally:
         staged.unlink(missing_ok=True)

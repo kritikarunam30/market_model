@@ -1,5 +1,5 @@
-import pandas as pd
 import numpy as np
+import pandas as pd
 
 GLOBAL_MARKETS = ["us", "uk", "japan", "germany", "hong_kong", "china"]
 
@@ -113,9 +113,14 @@ def compute_risk_index(prices: pd.DataFrame) -> pd.DataFrame:
         global_vix_score = pd.Series(index=prices.index, dtype=float)
 
     india_equity_col = "india_equity_close" if "india_equity_close" in prices.columns else "india"
-    india_equity_returns = prices[india_equity_col].pct_change() if india_equity_col in prices.columns else pd.Series(index=prices.index, dtype=float)
+    if india_equity_col in prices.columns:
+        india_equity_returns = prices[india_equity_col].pct_change()
+    else:
+        india_equity_returns = pd.Series(index=prices.index, dtype=float)
 
-    global_equity_cols = [f"{market}_equity_close" for market in GLOBAL_MARKETS if f"{market}_equity_close" in prices.columns]
+    global_equity_cols = [
+        f"{market}_equity_close" for market in GLOBAL_MARKETS if f"{market}_equity_close" in prices.columns
+    ]
     if global_equity_cols:
         global_equity_returns = prices[global_equity_cols].pct_change().mean(axis=1, skipna=True)
         india_global_corr = india_equity_returns.rolling(20).corr(global_equity_returns)

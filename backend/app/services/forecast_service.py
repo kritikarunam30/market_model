@@ -1,8 +1,8 @@
-import pandas as pd
 import numpy as np
-from xgboost import XGBRegressor, DMatrix
-from app.services.risk_service import compute_risk_index
+import pandas as pd
+from xgboost import DMatrix, XGBRegressor
 
+from app.services.risk_service import compute_risk_index
 
 SIGNAL_SUFFIXES = ("equity_close", "vix_close", "fx_close", "bond_close", "commodity_close")
 
@@ -52,46 +52,6 @@ def _select_stress_proxy(features: pd.DataFrame, market: str) -> pd.Series | Non
             return features[col]
     return None
 
-
-def _print_forecast_summary(
-    model_name: str,
-    data_last_updated: str,
-    training_window: str,
-    markets_used: list[str],
-    lag_selected: str,
-    forecast_horizon: str,
-    confidence_note: str,
-    top_features: list[tuple[str, float]] | None = None,
-    feature_importance: list[tuple[str, float]] | None = None,
-    shap_values: list[tuple[str, float]] | None = None,
-) -> None:
-    print("\n" + "=" * 72)
-    print("FORECAST RUN SUMMARY")
-    print("=" * 72)
-    print(f"model name: {model_name}")
-    print(f"data last updated: {data_last_updated}")
-    print(f"training window: {training_window}")
-    print(f"markets used: {', '.join(markets_used)}")
-    print(f"lag selected: {lag_selected}")
-    print(f"forecast horizon: {forecast_horizon}")
-    print(f"confidence note/disclaimer: {confidence_note}")
-
-    if top_features:
-        print("\ntop features affecting forecast:")
-        for name, value in top_features:
-            print(f"- {name}: {value:.6f}")
-
-    if feature_importance:
-        print("\nfeature importance (xgboost gain proxy):")
-        for name, value in feature_importance:
-            print(f"- {name}: {value:.6f}")
-
-    if shap_values:
-        print("\nSHAP-like values (XGBoost pred_contribs for latest forecast):")
-        for name, value in shap_values:
-            print(f"- {name}: {value:.6f}")
-
-    print("=" * 72 + "\n")
 
 def build_forecast_features(prices: pd.DataFrame) -> pd.DataFrame:
     prices = prices.copy()
@@ -314,10 +274,6 @@ def compute_xgboost_forecast_metrics(
 def run_xgboost_forecast(prices: pd.DataFrame) -> dict:
     df = build_forecast_features(prices)
     latest_date_str = prices.index.max().strftime("%Y-%m-%d")
-    training_window = f"{df.index.min().strftime('%Y-%m-%d')} to {df.index.max().strftime('%Y-%m-%d')}"
-    markets_used = _detect_markets(prices)
-    lag_selected = "risk lags: 1,2,3 | market return lags: 1"
-    forecast_horizon = "1 trading day ahead"
     confidence_note = (
         "Model output is probabilistic and data-dependent. Use as decision support, "
         "not as financial advice."
@@ -328,15 +284,6 @@ def run_xgboost_forecast(prices: pd.DataFrame) -> dict:
     current_risk = float(df["risk_index"].iloc[-1])
 
     if not feature_cols or len(labelled) < 50:
-        _print_forecast_summary(
-            model_name="fallback_last_value",
-            data_last_updated=latest_date_str,
-            training_window=training_window,
-            markets_used=markets_used,
-            lag_selected=lag_selected,
-            forecast_horizon=forecast_horizon,
-            confidence_note=confidence_note,
-        )
         return {
             "data_last_updated": latest_date_str,
             "current_risk": round(current_risk, 2),
@@ -353,34 +300,16 @@ def run_xgboost_forecast(prices: pd.DataFrame) -> dict:
     predicted_change = float(model.predict(latest_features)[0])
     next_day_forecast = min(max(current_risk + predicted_change, 0.0), 100.0)
 
-    sorted_feature_importance = sorted(
-        zip(feature_cols, model.feature_importances_),
-        key=lambda x: x[1],
-        reverse=True,
-    )
-
     # pred_contribs provides SHAP-like feature contributions to the predicted change.
     dmatrix_latest = DMatrix(latest_features, feature_names=feature_cols)
     contribs = model.get_booster().predict(dmatrix_latest, pred_contribs=True)[0]
-    shap_like_pairs = list(zip(feature_cols, contribs[:-1]))
+    shap_like_pairs = list(zip(feature_cols, contribs[:-1], strict=True))
     top_features = sorted(
         shap_like_pairs,
         key=lambda x: abs(x[1]),
         reverse=True,
     )[:5]
 
-    _print_forecast_summary(
-        model_name="xgboost_regressor",
-        data_last_updated=latest_date_str,
-        training_window=training_window,
-        markets_used=markets_used,
-        lag_selected=lag_selected,
-        forecast_horizon=forecast_horizon,
-        confidence_note=confidence_note,
-        top_features=[(name, float(value)) for name, value in top_features],
-        feature_importance=[(name, float(value)) for name, value in sorted_feature_importance],
-        shap_values=[(name, float(value)) for name, value in shap_like_pairs],
-    )
     return {
         "data_last_updated": latest_date_str,
         "current_risk": round(current_risk, 2),
@@ -389,7 +318,7 @@ def run_xgboost_forecast(prices: pd.DataFrame) -> dict:
         "method": "xgboost_regressor",
         "feature_importance": {
             col: float(score)
-            for col, score in zip(feature_cols, model.feature_importances_)
+            for col, score in zip(feature_cols, model.feature_importances_, strict=True)
         },
         "confidence_note": confidence_note,
         "top_features_affecting_forecast": {
