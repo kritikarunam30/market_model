@@ -1,9 +1,26 @@
+# Private settings. The .env.example files show what goes in them.
+.env
+.env.*
+!.env.example
+
+# Python
 __pycache__/
 *.py[cod]
-venv/
-*.log
-node_modules/
-dist/
-yarn-error.log*
 *.egg-info/
 *.pkl
+venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# A half-finished data update
+*.csv.new
+
+# Website
+node_modules/
+dist/
+.vercel/
+
+# Logs
+*.log
+yarn-error.log*
