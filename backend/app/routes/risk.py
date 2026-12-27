@@ -1,9 +1,10 @@
 from typing import Literal
 
-from fastapi import APIRouter
 import numpy as np
 import pandas as pd
-from app.services.data_service import fetch_market_data
+from fastapi import APIRouter
+
+from app.services.data_service import cache_until_data_changes, fetch_market_data
 from app.services.risk_service import compute_risk_index
 
 router = APIRouter()
@@ -141,7 +142,9 @@ def _build_breakdown(row) -> dict:
 
     return breakdown
 
+
 @router.get("/risk-index")
+@cache_until_data_changes
 def get_risk_index(history_range: Literal["recent", "all"] = "recent"):
     """Latest score plus history: the last 120 days in full, or every day's score only."""
     prices = fetch_market_data()

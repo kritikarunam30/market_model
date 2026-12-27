@@ -2,6 +2,7 @@ from ipaddress import ip_address
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Request
+
 from app.services.update_service import get_update_status, start_update
 
 router = APIRouter()
