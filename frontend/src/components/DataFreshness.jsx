@@ -20,10 +20,10 @@ const DataFreshness = ({ date }) => {
 
   return (
     <p
-      className={`inline-block rounded-lg border px-4 py-2 text-sm ${
+      className={`inline-block rounded-md border px-3 py-1.5 text-sm ${
         isStale
-          ? 'border-amber-400/40 bg-amber-400/10 text-amber-300'
-          : 'border-white/10 bg-white/5 text-gray-300'
+          ? 'border-caution/40 bg-caution/10 text-caution'
+          : 'border-line bg-panel text-soft'
       }`}
     >
       Data as of <strong className="font-semibold">{label}</strong>

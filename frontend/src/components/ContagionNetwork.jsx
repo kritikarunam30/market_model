@@ -2,6 +2,7 @@ import { Suspense, useMemo, useState } from "react";
 import PlotModule from "react-plotly.js";
 import worldOutline from "plotly.js/dist/topojson/world_110m.json";
 import RangeButtons from "./RangeButtons";
+import { COLORS, FONT_SANS } from "../theme";
 
 const Plot = PlotModule?.default?.default ?? PlotModule?.default ?? PlotModule;
 
@@ -72,20 +73,22 @@ const MARKET_TO_ISO3 = {
   ca: "CAN",
 };
 
-const TOGETHER_COLORS = ["#facc15", "#f97316", "#dc2626"];
-const OPPOSITE_COLORS = ["#7dd3fc", "#2563eb"];
-
-// Runs from -1 to 1: blues for moving in opposite directions, warm colours for moving together.
+// Grey at 0, then stronger colour for a stronger link in either direction. Correlations
+// rarely pass 0.7, so the full colour is reached there; the list shows the exact values.
+const FULL_COLOR_AT = 0.7;
 const CORRELATION_COLORS = [
-  [0, OPPOSITE_COLORS[1]],
-  [0.5, OPPOSITE_COLORS[0]],
-  [0.5, TOGETHER_COLORS[0]],
-  [0.75, TOGETHER_COLORS[1]],
-  [1, TOGETHER_COLORS[2]],
+  [0, COLORS.opposite],
+  [0.5, "#5B6874"],
+  [1, COLORS.data],
 ];
 
-const barGradient = (correlation) =>
-  `linear-gradient(to right, ${(correlation < 0 ? OPPOSITE_COLORS : TOGETHER_COLORS).join(", ")})`;
+const MAP_KEY = [
+  { color: COLORS.data, text: "Moves with India" },
+  { color: COLORS.opposite, text: "Moves the opposite way" },
+  { color: "#5B6874", text: "Little or no link" },
+];
+
+const barColor = (correlation) => (correlation < 0 ? COLORS.opposite : COLORS.data);
 
 const PERIODS = [
   {
@@ -258,12 +261,12 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
         locationmode: "ISO-3",
         locations: shapes.map((market) => market.iso3),
         z: shapes.map((market) => market.value),
-        zmin: -1,
-        zmax: 1,
+        zmin: -FULL_COLOR_AT,
+        zmax: FULL_COLOR_AT,
         colorscale: CORRELATION_COLORS,
         showscale: false,
         marker: {
-          line: { color: "rgba(15, 23, 42, 0.8)", width: 0.6 },
+          line: { color: COLORS.soft, width: 0.8 },
         },
         customdata: shapes.map(hoverData),
         hovertemplate: HOVER_TEMPLATE,
@@ -275,14 +278,14 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
         lon: points.map((market) => market.point.lon),
         text: points.map((market) => market.name),
         textposition: "bottom center",
-        textfont: { color: "#ffffff", size: 12 },
+        textfont: { color: COLORS.ink, size: 12 },
         marker: {
           size: 11,
           color: points.map((market) => market.value),
-          cmin: -1,
-          cmax: 1,
+          cmin: -FULL_COLOR_AT,
+          cmax: FULL_COLOR_AT,
           colorscale: CORRELATION_COLORS,
-          line: { color: "#ffffff", width: 1 },
+          line: { color: COLORS.ink, width: 1 },
         },
         customdata: points.map(hoverData),
         hovertemplate: HOVER_TEMPLATE,
@@ -295,8 +298,8 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
         lon: [INDIA_POINT.lon],
         text: ["India"],
         textposition: "middle left",
-        textfont: { color: "#ffffff", size: 12 },
-        marker: { size: 11, color: "#ffffff" },
+        textfont: { color: COLORS.ink, size: 12 },
+        marker: { size: 11, color: COLORS.ink },
         hovertemplate: "<b>India</b><br>Every correlation is measured against this market<extra></extra>",
         showlegend: false,
       },
@@ -318,13 +321,13 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
         showframe: false,
         showcoastlines: false,
         showland: true,
-        landcolor: "rgba(148, 163, 184, 0.20)",
+        landcolor: COLORS.line,
         showcountries: true,
-        countrycolor: "rgba(15, 23, 42, 0.7)",
+        countrycolor: COLORS.panel,
         showocean: true,
-        oceancolor: "rgba(15, 23, 42, 0.32)",
+        oceancolor: COLORS.page,
       },
-      font: { color: "#ffffff", family: "Inter" },
+      font: { color: COLORS.ink, family: FONT_SANS },
     }),
     []
   );
@@ -341,9 +344,9 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
 
   if (!markets.length && !hasPeriods) {
     return (
-      <div className="rounded-xl border border-neon-green/20 bg-black/20 p-8 text-center">
-        <h3 className="text-lg font-semibold text-white mb-2">India-Centric Global Influence Map</h3>
-        <p className="text-sm text-gray-300">No country-level influence data is available yet. Please refresh after data processing completes.</p>
+      <div className="rounded-lg border border-line bg-page p-8 text-center">
+        <h3 className="text-lg font-semibold text-ink mb-2">India-Centric Global Influence Map</h3>
+        <p className="text-sm text-soft">No country-level influence data is available yet. Please refresh after data processing completes.</p>
       </div>
     );
   }
@@ -352,8 +355,8 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h3 className="text-xl font-semibold text-white">India-Centric Global Influence Map</h3>
-          <p className="text-sm text-gray-300 mt-1">
+          <h3 className="text-lg font-semibold text-ink">India-Centric Global Influence Map</h3>
+          <p className="text-sm text-soft mt-1">
             How closely each market moves with India on the same day. 1 means they always move together, 0 means
             no link, and below 0 means they tend to move in opposite directions.
           </p>
@@ -369,8 +372,8 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-center">
-        <div className="rounded-xl border border-neon-green/20 bg-slate-950/40 p-2 md:p-4">
-          <Suspense fallback={<div className="h-[160px] sm:h-[360px] flex items-center justify-center text-gray-300">Loading map...</div>}>
+        <div className="overflow-hidden rounded-lg border border-line bg-page p-2 md:p-3">
+          <Suspense fallback={<div className="h-[160px] sm:h-[360px] flex items-center justify-center text-soft">Loading map...</div>}>
             <div className="h-[160px] sm:h-[360px]">
               <Plot
                 data={mapTrace}
@@ -381,12 +384,20 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
               />
             </div>
           </Suspense>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 px-1 pt-2 text-xs text-muted">
+            {MAP_KEY.map(({ color, text }) => (
+              <li key={text} className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: color }} />
+                {text}
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div>
-          <h4 className="font-semibold text-white">Correlation with India</h4>
+          <h4 className="font-semibold text-ink">Correlation with India</h4>
           {hasPeriods && (
-            <p role="status" className="mt-1 text-xs text-gray-400">
+            <p role="status" className="mt-1 text-xs text-muted">
               {markets.length ? period.description : "Not enough data for this period."}
             </p>
           )}
@@ -394,27 +405,23 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
             {markets.map((market) => (
               <li key={market.key}>
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-white">{market.name}</span>
-                  <span className="font-semibold tabular-nums text-white">{market.correlation}</span>
+                  <span className="text-ink">{market.name}</span>
+                  <span className="font-mono font-medium text-ink">{market.correlation}</span>
                 </div>
-                {/* The gradient spans the whole track, so each bar ends in its map colour. */}
-                <div aria-hidden="true" className="mt-1 h-2 overflow-hidden rounded-full bg-white/10">
+                <div aria-hidden="true" className="mt-1 h-2 rounded-r bg-line">
                   <div
-                    className="h-full"
-                    style={{
-                      background: barGradient(market.value),
-                      clipPath: `inset(0 ${(1 - Math.abs(market.value)) * 100}% 0 0 round 9999px)`,
-                    }}
+                    className="h-full rounded-r"
+                    style={{ backgroundColor: barColor(market.value), width: `${Math.abs(market.value) * 100}%` }}
                   />
                 </div>
-                <p className="mt-1 text-xs text-gray-400">Macro stress score: {market.stress}</p>
+                <p className="mt-1 text-xs text-muted">Macro stress score: {market.stress}</p>
               </li>
             ))}
           </ol>
         </div>
       </div>
 
-      <p className="text-sm text-gray-400">
+      <p className="text-sm text-muted">
         US markets open after India&apos;s close, so much of their effect on India shows up the next day and not in these same-day figures.
       </p>
     </div>

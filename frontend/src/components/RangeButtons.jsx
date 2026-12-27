@@ -8,10 +8,10 @@ const RangeButtons = ({ groupLabel, options, selected, onSelect }) => {
           title={option.name}
           aria-pressed={option.label === selected}
           onClick={() => onSelect(option.label)}
-          className={`rounded-lg border px-3 py-2 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neon-green/50 ${
+          className={`rounded-md border px-3 py-1.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
             option.label === selected
-              ? 'border-neon-green/30 bg-neon-green/20 text-neon-green'
-              : 'border-white/10 text-gray-300 hover:text-neon-green hover:bg-neon-green/10'
+              ? 'border-brand bg-brand/10 text-ink'
+              : 'border-line text-soft hover:border-muted hover:text-ink'
           }`}
         >
           {option.label}

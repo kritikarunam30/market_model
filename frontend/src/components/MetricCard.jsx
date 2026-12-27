@@ -1,26 +1,28 @@
 const BADGE_COLORS = {
-  low: 'border-green-500/40 bg-green-500/15 text-green-300',
-  medium: 'border-yellow-500/40 bg-yellow-500/15 text-yellow-300',
-  high: 'border-red-500/40 bg-red-500/15 text-red-300',
+  low: 'border-muted/40 bg-muted/10 text-soft',
+  medium: 'border-caution/40 bg-caution/10 text-caution',
+  high: 'border-danger/40 bg-danger/10 text-danger',
 };
 
 const MetricCard = ({ title, value, unit, badge, subtitle, changes, details, trend, icon }) => {
-  const trendColor = !trend ? 'text-gray-400' : trend > 0 ? 'text-red-400' : 'text-green-400';
+  const trendColor = !trend ? 'text-soft' : trend > 0 ? 'text-danger' : 'text-soft';
+
+  const isNumber = Number.isFinite(Number.parseFloat(value)) && unit != null;
 
   return (
-    <div className="glass rounded-xl p-6 hover:shadow-neon transition-all">
+    <div className="panel p-5">
       <div className="flex items-start justify-between mb-4">
         <div>
-          <p className="text-gray-400 text-sm mb-1">{title}</p>
+          <p className="text-muted text-sm mb-1">{title}</p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h3 className="text-3xl font-bold text-white">
+            <h3 className={`font-semibold text-ink ${isNumber ? 'font-mono text-3xl' : 'text-2xl'}`}>
               {value}
-              {unit && <span className="ml-2 text-lg font-normal text-gray-400">{unit}</span>}
+              {unit && <span className="ml-2 text-lg font-medium text-muted">{unit}</span>}
             </h3>
             {badge && (
               <span
                 className={`rounded-full border px-3 py-0.5 text-sm font-semibold ${
-                  BADGE_COLORS[badge.toLowerCase()] ?? 'border-white/20 bg-white/5 text-gray-300'
+                  BADGE_COLORS[badge.toLowerCase()] ?? 'border-line bg-page text-soft'
                 }`}
               >
                 {badge}
@@ -29,7 +31,7 @@ const MetricCard = ({ title, value, unit, badge, subtitle, changes, details, tre
           </div>
         </div>
         {icon && (
-          <div className="text-neon-green text-2xl opacity-60">{icon}</div>
+          <div className="text-muted text-2xl">{icon}</div>
         )}
       </div>
       {subtitle && (
@@ -39,8 +41,8 @@ const MetricCard = ({ title, value, unit, badge, subtitle, changes, details, tre
         <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
           {changes.map(({ label, value: change }) => (
             <div key={label}>
-              <dt className="text-gray-400">{label}</dt>
-              <dd className={`font-semibold ${change > 0 ? 'text-red-400' : change < 0 ? 'text-green-400' : 'text-gray-300'}`}>
+              <dt className="text-muted">{label}</dt>
+              <dd className={`font-mono font-medium ${change > 0 ? 'text-danger' : 'text-soft'}`}>
                 {change > 0 ? '▲ +' : change < 0 ? '▼ −' : ''}
                 {Math.abs(change).toFixed(2)}
               </dd>
@@ -49,8 +51,8 @@ const MetricCard = ({ title, value, unit, badge, subtitle, changes, details, tre
         </dl>
       )}
       {details && (
-        <details className="mt-3 text-sm text-gray-400">
-          <summary className="w-fit cursor-pointer rounded text-gray-300 hover:text-neon-green focus:outline-none focus-visible:ring-2 focus-visible:ring-neon-green/50">
+        <details className="mt-3 text-sm text-muted">
+          <summary className="w-fit cursor-pointer rounded text-soft hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
             Details<span className="sr-only"> about {title}</span>
           </summary>
           <p className="mt-2">{details}</p>

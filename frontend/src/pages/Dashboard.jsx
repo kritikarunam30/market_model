@@ -109,7 +109,7 @@ export default function Dashboard() {
   if (loading) {
     return (
       <div className="min-h-screen px-4 py-20">
-        <div className="max-w-6xl mx-auto text-center text-gray-300">Loading...</div>
+        <div className="max-w-7xl mx-auto text-center text-soft">Loading...</div>
       </div>
     );
   }
@@ -117,25 +117,23 @@ export default function Dashboard() {
   if (error) {
     return (
       <div className="min-h-screen px-4 py-20">
-        <div className="max-w-6xl mx-auto text-center text-red-400">Error: {error}</div>
+        <div className="max-w-7xl mx-auto text-center text-danger">Error: {error}</div>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen">
-      <section className="relative overflow-hidden py-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          <div className="absolute top-20 left-10 w-32 h-32 bg-neon-green/10 rounded-full blur-3xl animate-float"></div>
-          <div className="absolute bottom-24 right-12 w-40 h-40 bg-neon-blue/10 rounded-full blur-3xl animate-float" style={{ animationDelay: "2s" }}></div>
+      <section className="py-10 px-4">
+        <div className="max-w-7xl mx-auto">
 
           <div className="relative z-10">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4 text-center">
-              <span className="text-neon-green">
+            <h1 className="text-2xl md:text-3xl font-semibold mb-4 text-center">
+              <span className="text-ink">
                 Market Contagion Dashboard
               </span>
             </h1>
-            <p className="text-center text-gray-300 max-w-3xl mx-auto mb-4">
+            <p className="text-center text-soft max-w-3xl mx-auto mb-4">
               Monitor cross-market spillovers, forecast risk levels, and inspect network contagion using the latest available data.
             </p>
             <div className="text-center mb-12">
@@ -148,55 +146,54 @@ export default function Dashboard() {
               ))}
             </div>
 
-            <div className="glass rounded-2xl p-4 md:p-6 mt-8 mb-8">
+            <div className="panel p-4 md:p-6 mt-8 mb-8">
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <h2 className="text-2xl font-bold text-white">Country Macro Stress Score</h2>
+                <h2 className="text-xl font-semibold text-ink">Country Macro Stress Score</h2>
                 <div className="w-full md:w-64">
-                  <label className="text-xs uppercase tracking-wide text-gray-400 mb-1 block">
+                  <label className="text-xs uppercase tracking-wide text-muted mb-1 block">
                     Select Country
                   </label>
                   <select
                     value={selectedCountry}
                     onChange={(e) => setSelectedCountry(e.target.value)}
-                    className="w-full rounded-lg border border-neon-green/30 bg-black/40 px-3 py-2 text-white transition-colors duration-300 hover:border-neon-green/60 hover:bg-black/50 focus:outline-none focus:ring-2 focus:ring-neon-green/50"
+                    className="w-full rounded-md border border-line bg-page px-3 py-2 text-ink transition-colors hover:border-muted focus:outline-none focus:ring-2 focus:ring-brand"
                   >
                     {countryOptions.map((option) => (
-                      <option key={option.code} value={option.code} className="bg-black text-white">
+                      <option key={option.code} value={option.code} className="bg-panel text-ink">
                         {option.label}
                       </option>
                     ))}
                   </select>
                 </div>
               </div>
-              <div className="mt-5 rounded-xl border border-neon-green/20 bg-black/20 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-neon-green/40 hover:bg-black/30 hover:shadow-neon">
-                <p className="text-sm text-gray-400">
+              <div className="mt-5 rounded-md border border-line bg-page p-4">
+                <p className="text-sm text-muted">
                   {selectedCountryDetails?.label || "Selected Country"} macro stress score
                 </p>
-                <p className="text-4xl font-bold text-neon-green mt-1">
+                <p className="mt-1 font-mono text-3xl font-semibold text-ink">
                   {selectedCountryDetails?.score != null ? selectedCountryDetails.score : "N/A"}
                 </p>
-                <p className="text-xs text-gray-400 mt-2">
+                <p className="text-xs text-muted mt-2">
                   Score normalized to 0-100 using market equity, VIX, FX, rates, and commodity indicators.
                 </p>
               </div>
             </div>
-            <br />           
 
-            <div className="glass rounded-2xl p-4 md:p-6 mb-8">
-              <h2 className="text-3xl font-bold mb-8 text-center text-white">
+            <div className="panel p-4 md:p-6 mb-8">
+              <h2 className="text-xl font-semibold mb-5 text-center text-ink">
                 Breakdown of Risk Score
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                 {BREAKDOWN_ITEMS.map((item) => (
-                  <div key={item.key} className="rounded-xl border border-neon-green/20 bg-black/20 p-4 transition-all duration-300 hover:-translate-y-0.5 hover:border-neon-green/40 hover:bg-black/30 hover:shadow-neon">
-                    <p className="text-xs uppercase tracking-wide text-gray-400 mb-2">{item.label}</p>
-                    <p className="text-2xl font-semibold text-neon-green">
+                  <div key={item.key} className="rounded-md border border-line bg-page p-4">
+                    <p className="text-xs uppercase tracking-wide text-muted mb-2">{item.label}</p>
+                    <p className="font-mono text-2xl font-semibold text-ink">
                       {riskBreakdown?.[item.key] != null ? `${riskBreakdown[item.key]}%` : "N/A"}
                     </p>
                   </div>
                 ))}
               </div>
-              <p className="text-sm text-gray-400 mt-4">
+              <p className="text-sm text-muted mt-4">
                 Contributions are percentage shares of the current composite risk score.
               </p>         
             </div>
@@ -204,9 +201,9 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <section className="py-20 px-4 border-t border-neon-green/10">
-        <div className="max-w-6xl mx-auto">      
-          <h2 className="text-3xl font-bold mb-8 text-center text-white">
+      <section className="py-10 px-4 border-t border-line">
+        <div className="max-w-7xl mx-auto">      
+          <h2 className="text-xl font-semibold mb-5 text-center text-ink">
             Time Series Visualization
           </h2>
           <PlotlyChart
@@ -217,12 +214,12 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <section className="py-20 px-4 border-t border-neon-green/10">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-3xl font-bold mb-8 text-center text-white">
+      <section className="py-10 px-4 border-t border-line">
+        <div className="max-w-7xl mx-auto">
+          <h2 className="text-xl font-semibold mb-5 text-center text-ink">
             India-Centric Global Influence Map
           </h2>
-          <div className="glass rounded-2xl p-4 md:p-6">
+          <div className="panel p-4 md:p-6">
             <ContagionNetwork data={network} macroScores={marketMacroScores} />
           </div>
         </div>

@@ -3,13 +3,14 @@ import LoadingSpinner from './LoadingSpinner';
 import RangeButtons from './RangeButtons';
 import PlotModule from "react-plotly.js";
 import { fetchRiskIndex } from '../api/marketApi';
+import { COLORS, FONT_MONO, FONT_SANS } from '../theme';
 
 const Plot = PlotModule?.default?.default ?? PlotModule?.default ?? PlotModule;
 
 const COLOR_BY_RISK = {
-  low: '#22c55e',
-  medium: '#eab308',
-  high: '#ef4444',
+  low: COLORS.muted,
+  medium: COLORS.caution,
+  high: COLORS.danger,
 };
 
 const RISK_BANDS = [
@@ -92,7 +93,7 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
     const start = rangeStart(latest.date, RANGES.find((range) => range.label === rangeLabel).months);
     const points = allPoints.filter((point) => point.date >= start);
     const highest = Math.max(...points.map((point) => point.riskIndex));
-    const lineColor = COLOR_BY_RISK[latest.riskLabel] ?? COLOR_BY_RISK.medium;
+    const latestColor = COLOR_BY_RISK[latest.riskLabel] ?? COLORS.data;
 
     return {
       // Always show where High begins, even when the line stays far below it.
@@ -104,15 +105,15 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
           type: 'scatter',
           mode: 'lines+markers',
           line: {
-            color: lineColor,
-            width: 3,
+            color: COLORS.data,
+            width: 2,
             shape: 'spline',
             smoothing: 1,
           },
           marker: {
             size: 8,
             opacity: 0,
-            color: lineColor,
+            color: COLORS.data,
           },
           hovertemplate: 'Date: %{x|%Y-%m-%d}<br>Risk Index: %{y:.2f}<extra></extra>',
           name: 'Risk Index',
@@ -123,9 +124,9 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
           type: 'scatter',
           mode: 'markers',
           marker: {
-            size: 10,
-            color: lineColor,
-            line: { width: 2, color: '#ffffff' },
+            size: 11,
+            color: latestColor,
+            line: { width: 2, color: COLORS.ink },
           },
           hovertemplate: 'Latest<br>Date: %{x|%Y-%m-%d}<br>Risk Index: %{y:.2f}<extra></extra>',
           name: 'Latest Point',
@@ -137,8 +138,8 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
   const layout = useMemo(
     () => ({
       paper_bgcolor: 'rgba(0,0,0,0)',
-      plot_bgcolor: 'rgba(10,10,10,0.65)',
-      font: { color: '#ffffff', family: 'Inter' },
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { color: COLORS.muted, family: FONT_SANS },
       margin: { t: 20, r: 16, b: 56, l: 64 },
       dragmode: false,
       hovermode: 'closest',
@@ -152,7 +153,7 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
         y0: band.from,
         y1: band.to,
         fillcolor: band.color,
-        opacity: 0.1,
+        opacity: 0.08,
         line: { width: 0 },
       })),
       annotations: RISK_BANDS.map((band) => ({
@@ -171,15 +172,17 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
         title: { text: 'Date' },
         type: 'date',
         tickformat: '%Y-%m-%d',
-        gridcolor: 'rgba(255, 255, 255, 0.10)',
-        zerolinecolor: 'rgba(255, 255, 255, 0.15)',
+        tickfont: { family: FONT_MONO },
+        gridcolor: COLORS.line,
+        zerolinecolor: COLORS.line,
         automargin: true,
       },
       yaxis: {
         title: { text: 'Risk Index' },
-        gridcolor: 'rgba(255, 255, 255, 0.10)',
-        zerolinecolor: 'rgba(255, 255, 255, 0.15)',
+        gridcolor: COLORS.line,
+        zerolinecolor: COLORS.line,
         tickformat: '.0f',
+        tickfont: { family: FONT_MONO },
         range: [0, chartData.yMax],
         automargin: true,
       },
@@ -199,8 +202,8 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
 
   if (displayLoading) {
     return (
-      <div className={`w-full rounded-xl shadow-lg bg-black/25 p-4 md:p-6 ${className}`}>
-        <h3 className="text-xl font-semibold text-white mb-3">Risk Index Over Time</h3>
+      <div className={`panel w-full p-4 md:p-5 ${className}`}>
+        <h3 className="text-lg font-semibold text-ink mb-3">Risk Index Over Time</h3>
         <LoadingSpinner message="Loading risk chart..." />
       </div>
     );
@@ -208,9 +211,9 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
 
   if (displayError) {
     return (
-      <div className={`w-full rounded-xl shadow-lg bg-black/25 p-4 md:p-6 ${className}`}>
-        <h3 className="text-xl font-semibold text-white mb-3">Risk Index Over Time</h3>
-        <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">
+      <div className={`panel w-full p-4 md:p-5 ${className}`}>
+        <h3 className="text-lg font-semibold text-ink mb-3">Risk Index Over Time</h3>
+        <div className="rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
           Failed to load risk chart data: {displayError}
         </div>
       </div>
@@ -219,9 +222,9 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
 
   if (!chartData.traces.length) {
     return (
-      <div className={`w-full rounded-xl shadow-lg bg-black/25 p-4 md:p-6 ${className}`}>
-        <h3 className="text-xl font-semibold text-white mb-3">Risk Index Over Time</h3>
-        <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-gray-300">
+      <div className={`panel w-full p-4 md:p-5 ${className}`}>
+        <h3 className="text-lg font-semibold text-ink mb-3">Risk Index Over Time</h3>
+        <div className="rounded-lg border border-line bg-page p-3 text-sm text-soft">
           No risk history available.
         </div>
       </div>
@@ -230,9 +233,9 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
 
   return (
     <Suspense fallback={<LoadingSpinner message="Loading chart..." />}>
-      <div className={`w-full rounded-xl shadow-lg bg-black/25 p-4 md:p-6 ${className}`}>
+      <div className={`panel w-full p-4 md:p-5 ${className}`}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-xl font-semibold text-white">Risk Index Over Time</h3>
+          <h3 className="text-lg font-semibold text-ink">Risk Index Over Time</h3>
           <RangeButtons
             groupLabel="Chart time range"
             options={RANGES}

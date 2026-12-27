@@ -26,23 +26,19 @@ const HomePage = () => {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative overflow-hidden py-20 px-4">
-        <div className="max-w-6xl mx-auto text-center">
-          {/* Animated floating elements */}
-          <div className="absolute top-20 left-10 w-32 h-32 bg-neon-green/10 rounded-full blur-3xl animate-float"></div>
-          <div className="absolute bottom-20 right-10 w-40 h-40 bg-neon-blue/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }}></div>
+      <section className="py-10 px-4">
+        <div className="max-w-7xl mx-auto text-center">
 
           <div className="relative z-10">
-            <h1 className="text-6xl md:text-7xl font-bold mb-6 leading-tight">
-              <br />
-              <span className="text-neon-green">
+            <h1 className="text-4xl md:text-5xl font-semibold mb-6 leading-tight">
+              <span className="text-ink">
                 Global Market
               </span>
               <br />
-              <span className="text-white">Contagion Intelligence</span>
+              <span className="text-ink">Contagion Intelligence</span>
             </h1>
 
-            <p className="text-xl text-gray-300 mb-8 max-w-3xl mx-auto">
+            <p className="text-lg text-soft mb-8 max-w-3xl mx-auto">
               Research-grade systemic risk modeling platform combining VAR analysis, 
               GARCH volatility, and ML forecasting for comprehensive 
               financial contagion assessment.
@@ -56,21 +52,21 @@ const HomePage = () => {
 
             {/* Animated metrics */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto">
-              <div className="glass rounded-lg p-4 hover:shadow-neon transition-all">
-                <div className="text-3xl font-bold text-neon-green">7</div>
-                <div className="text-sm text-gray-400">Markets</div>
+              <div className="panel p-4">
+                <div className="font-mono text-2xl font-semibold text-ink">7</div>
+                <div className="text-sm text-muted">Markets</div>
               </div>
-              <div className="glass rounded-lg p-4 hover:shadow-neon transition-all">
-                <div className="text-3xl font-bold text-neon-green">3</div>
-                <div className="text-sm text-gray-400">Models</div>
+              <div className="panel p-4">
+                <div className="font-mono text-2xl font-semibold text-ink">3</div>
+                <div className="text-sm text-muted">Models</div>
               </div>
-              <div className="glass rounded-lg p-4 hover:shadow-neon transition-all">
-                <div className="text-3xl font-bold text-neon-green">800+</div>
-                <div className="text-sm text-gray-400">Data Points</div>
+              <div className="panel p-4">
+                <div className="font-mono text-2xl font-semibold text-ink">800+</div>
+                <div className="text-sm text-muted">Data Points</div>
               </div>
-              <div className="glass rounded-lg p-4 hover:shadow-neon transition-all">
-                <div className="text-3xl font-bold text-neon-green">Real-time</div>
-                <div className="text-sm text-gray-400">Analysis</div>
+              <div className="panel p-4">
+                <div className="font-mono text-2xl font-semibold text-ink">Real-time</div>
+                <div className="text-sm text-muted">Analysis</div>
               </div>
             </div>
           </div>
@@ -78,10 +74,10 @@ const HomePage = () => {
       </section>
 
       {/* Features Section */}
-      <section className="py-20 px-4">
-        <div className="max-w-6xl mx-auto">
-          <h2 className="text-4xl font-bold text-center mb-12">
-            <span className="text-neon-green">
+      <section className="py-10 px-4">
+        <div className="max-w-7xl mx-auto">
+          <h2 className="text-2xl font-semibold text-center mb-12">
+            <span className="text-ink">
               Advanced Analytics
             </span>
           </h2>
@@ -90,13 +86,13 @@ const HomePage = () => {
             {FEATURES.map((feature) => (
               <div
                 key={feature.title}
-                className="glass rounded-xl p-6 hover:shadow-neon transition-all hover:scale-105 cursor-pointer"
+                className="panel p-6"
               >
-                <div className="flex justify-center items-center text-neon-green mb-4">{feature.icon}</div>
-                <h3 className="text-xl font-semibold mb-2 text-white">
+                <div className="flex justify-center items-center text-brand mb-4">{feature.icon}</div>
+                <h3 className="text-xl font-semibold mb-2 text-ink">
                   {feature.title}
                 </h3>
-                <p className="text-gray-400 text-sm">{feature.description}</p>
+                <p className="text-muted text-sm">{feature.description}</p>
               </div>
             ))}
           </div>
@@ -104,16 +100,16 @@ const HomePage = () => {
       </section>
 
       {/* Tech Stack Section */}
-      <section className="py-20 px-4 border-t border-neon-green/10">
-        <div className="max-w-6xl mx-auto text-center">
-          <h2 className="text-3xl font-bold mb-8 text-white">
+      <section className="py-10 px-4 border-t border-line">
+        <div className="max-w-7xl mx-auto text-center">
+          <h2 className="text-xl font-semibold mb-5 text-ink">
             Powered by State-of-the-Art Technology
           </h2>
           <div className="flex flex-wrap justify-center gap-4">
             {['FastAPI', 'React', 'Plotly', 'XGBoost', 'Granger', 'VAR', 'NetworkX'].map((tech) => (
               <span
                 key={tech}
-                className="glass px-6 py-2 rounded-full text-neon-green border border-neon-green/30 hover:shadow-neon transition-all"
+                className="panel px-4 py-1.5 text-sm text-soft"
               >
                 {tech}
               </span>
@@ -123,12 +119,12 @@ const HomePage = () => {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 px-4">
-        <div className="max-w-4xl mx-auto text-center glass rounded-2xl p-12 shadow-neon">
-          <h2 className="text-4xl font-bold mb-4 text-white">
+      <section className="py-10 px-4">
+        <div className="max-w-4xl mx-auto text-center panel p-8">
+          <h2 className="text-2xl font-semibold mb-4 text-ink">
             Ready to Analyze Systemic Risk?
           </h2>
-          <p className="text-gray-300 mb-8">
+          <p className="text-soft mb-8">
             Start exploring global market contagion patterns and risk transmission dynamics.
           </p>
           <NeonButton onClick={() => navigate('/dashboard')}>

@@ -8,7 +8,7 @@ import './index.css';
 
 function App() {
   return (
-    <div className="min-h-screen bg-dark-bg grid-bg">
+    <div className="min-h-screen bg-page">
       <Navbar />
       <Routes>
         <Route path="/" element={<HomePage />} />
