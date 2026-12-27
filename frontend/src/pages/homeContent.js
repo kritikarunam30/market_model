@@ -109,7 +109,7 @@ export const BUILD_STEPS = [
   },
   {
     title: 'Show',
-    text: 'An API sends the results to this site, which draws the charts.',
+    text: 'A daily job saves the results, and this site draws the charts from them.',
     tools: 'FastAPI, React, Tailwind CSS, Plotly',
   },
 ];

@@ -1,50 +1,33 @@
 import axios from "axios";
 
-// Set VITE_API_URL when building for a deployed backend. It defaults to the local one.
-const API_URL = (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
+// The public site reads the results that the daily update saves in public/data, so it needs
+// no server. Development uses the local API. Set VITE_API_URL to use another live API.
+const API_URL = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://127.0.0.1:8000" : "")).replace(/\/+$/, "");
 
 const api = axios.create({
-  baseURL: `${API_URL}/api`,
+  baseURL: API_URL ? `${API_URL}/api` : `${import.meta.env.BASE_URL}data`,
   // Free hosts can take about a minute to wake up, so only give up well after that.
   timeout: 90_000,
 });
 
-export const fetchRiskIndex = async () => {
-  const res = await api.get("/risk-index", { params: { history_range: "all" } });
+const fetchResult = async (name, params) => {
+  const res = await (API_URL ? api.get(`/${name}`, { params }) : api.get(`/${name}.json`));
+  // Some hosts answer with a web page when a file is missing.
+  if (typeof res.data !== "object") throw new Error(`No data for ${name}`);
   return res.data;
 };
 
-export const fetchVarAnalysis = async () => {
-  const res = await api.get("/var-analysis");
-  return res.data;
-};
-
-export const fetchGrangerAnalysis = async () => {
-  const res = await api.get("/granger-analysis");
-  return res.data;
-};
-
-export const fetchShockResponse = async () => {
-  const res = await api.get("/shock-response");
-  return res.data;
-};
-
-export const fetchForecast = async () => {
-  const res = await api.get("/ml-forecast");
-  return res.data;
-};
-
-export const fetchForecastMetrics = async () => {
-  const res = await api.get("/ml-forecast-metrics");
-  return res.data;
-};
-
-export const fetchNetwork = async () => {
-  const res = await api.get("/contagion-network");
-  return res.data;
-};
+export const fetchRiskIndex = () => fetchResult("risk-index", { history_range: "all" });
+export const fetchVarAnalysis = () => fetchResult("var-analysis");
+export const fetchGrangerAnalysis = () => fetchResult("granger-analysis");
+export const fetchShockResponse = () => fetchResult("shock-response");
+export const fetchForecast = () => fetchResult("ml-forecast");
+export const fetchForecastMetrics = () => fetchResult("ml-forecast-metrics");
+export const fetchNetwork = () => fetchResult("contagion-network");
 
 export const fetchUpdateStatus = async () => {
+  // Saved results have no server behind them that could download new prices.
+  if (!API_URL) return { allowed: false };
   const res = await api.get("/data-update");
   return res.data;
 };
