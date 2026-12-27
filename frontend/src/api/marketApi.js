@@ -24,6 +24,11 @@ export const fetchGrangerAnalysis = async () => {
   return res.data;
 };
 
+export const fetchShockResponse = async () => {
+  const res = await api.get("/shock-response");
+  return res.data;
+};
+
 export const fetchForecast = async () => {
   const res = await api.get("/ml-forecast");
   return res.data;

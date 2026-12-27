@@ -106,6 +106,7 @@ The application will be available at `http://localhost:5173`
 
 - `GET /api/risk-index` - Get current risk index and historical data (add `?history_range=all` for every day's score)
 - `GET /api/var-analysis` - Perform VAR analysis for contagion timing
+- `GET /api/shock-response` - Estimate India's response to a 1% move in the S&P 500, USD/INR or VIX
 - `GET /api/granger-analysis` - Identify probable contagion sources
 - `GET /api/ml-forecast` - Predict next-day risk levels
 - `GET /api/contagion-network` - Retrieve contagion network data

@@ -9,7 +9,7 @@ from datetime import date
 import pandas as pd
 from fastapi.encoders import jsonable_encoder
 
-from app.routes.analysis import get_granger_analysis, get_var_analysis
+from app.routes.analysis import get_granger_analysis, get_shock_response, get_var_analysis
 from app.routes.forecast import get_ml_forecast, get_ml_forecast_metrics
 from app.routes.network import get_contagion_network
 from app.routes.risk import get_risk_index
@@ -37,6 +37,7 @@ def find_problems() -> list[str]:
         "risk index": get_risk_index(),
         "VAR analysis": get_var_analysis(),
         "Granger analysis": get_granger_analysis(),
+        "shock response": get_shock_response(),
         "forecast": get_ml_forecast(),
         "forecast metrics": get_ml_forecast_metrics(),
         "network": get_contagion_network(),

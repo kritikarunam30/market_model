@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 from statsmodels.tsa.api import VAR
 from statsmodels.tsa.stattools import grangercausalitytests
@@ -18,6 +19,45 @@ def source_label(source: str | None) -> str | None:
 def prepare_analysis_data(prices: pd.DataFrame) -> pd.DataFrame:
     returns = prices[["india", "us", "fx", "global_vix"]].pct_change().dropna()
     return returns
+
+def run_shock_response(prices: pd.DataFrame, horizon: int = 10, maxlags: int = 5) -> dict:
+    """How India has tended to move after a 1% move in each other series.
+
+    The model is linear, so a client can multiply these figures by the size of the shock.
+    Each margin is a 95% range for the average response, not for what one day will do.
+    """
+    data = prepare_analysis_data(prices)
+    results = VAR(data).fit(maxlags=maxlags, ic="aic")
+    responses = results.irf(horizon)
+    totals = responses.cum_effects
+    errors = responses.cum_effect_stderr(orth=False)
+    india = data.columns.get_loc("india")
+
+    sources = []
+    for code in ["us", "fx", "global_vix"]:
+        column = data.columns.get_loc(code)
+        sources.append({
+            "source": source_label(code),
+            "source_code": code,
+            "largest_fall": round(float(data[code].min() * 100), 2),
+            "largest_rise": round(float(data[code].max() * 100), 2),
+            "total_response": [
+                {
+                    "day": day,
+                    "effect": round(float(totals[day, india, column]), 5),
+                    "margin": round(float(1.96 * errors[day, india, column]), 5),
+                }
+                for day in range(horizon + 1)
+            ],
+        })
+
+    return {
+        "horizon_days": horizon,
+        # How far India's real daily moves usually land from the model's estimate, in %.
+        "typical_daily_error": round(float(np.sqrt(results.sigma_u.loc["india", "india"]) * 100), 2),
+        "sources": sources,
+    }
+
 
 def run_var_analysis(prices: pd.DataFrame, maxlags: int = 5) -> dict:
     data = prepare_analysis_data(prices)

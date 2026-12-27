@@ -7,6 +7,7 @@ import MetricCard from "../components/MetricCard";
 import PlotlyChart from "../components/PlotlyChart";
 import ScoreMovers from "../components/ScoreMovers";
 import Section from "../components/Section";
+import ShockSimulator from "../components/ShockSimulator";
 import {
   fetchRiskIndex,
   fetchVarAnalysis,
@@ -14,6 +15,7 @@ import {
   fetchForecast,
   fetchForecastMetrics,
   fetchNetwork,
+  fetchShockResponse,
 } from "../api/marketApi";
 import useApi from "../api/useApi";
 import { driverBars } from "./forecastDrivers";
@@ -25,6 +27,7 @@ export default function Dashboard() {
   const varState = useApi(fetchVarAnalysis);
   const grangerState = useApi(fetchGrangerAnalysis);
   const forecastState = useApi(fetchForecast);
+  const shockState = useApi(fetchShockResponse);
   const networkState = useApi(fetchNetwork);
   // Only adds context to the forecast card, which works without it.
   const { data: forecastMetrics } = useApi(fetchForecastMetrics);
@@ -99,6 +102,8 @@ export default function Dashboard() {
           <MetricCard {...sourceCard(grangerState.data)} state={grangerState} />
         </div>
       </div>
+
+      <ShockSimulator state={shockState} />
 
       <ContagionNetwork state={networkState} macroScores={marketMacroScores} />
     </main>
