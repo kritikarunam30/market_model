@@ -1,0 +1,6 @@
+# Everything in requirements.txt, plus the tools for tests and code checks.
+-r requirements.txt
+httpx2==2.18.2
+mypy==2.5.0
+pytest==9.2.0
+ruff==0.17.8

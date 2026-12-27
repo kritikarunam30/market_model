@@ -1,0 +1,35 @@
+# Settings for the checks. Run them in this folder: ruff check, mypy, pytest.
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+# Mistakes, import order, likely bugs, security problems and leftover print calls.
+select = ["E", "F", "W", "I", "B", "S", "T20"]
+ignore = [
+    "S311", # Random numbers are only used to space out retries.
+    "S603", # The only command run is this project's own scripts.
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Scripts report to the terminal, and tests are made of assert statements.
+"check_market_data.py" = ["T20"]
+"download_data.py" = ["T20"]
+"export_results.py" = ["T20"]
+"tests/*" = ["S101"]
+
+[tool.mypy]
+files = ["app", "check_market_data.py", "download_data.py", "export_results.py"]
+python_version = "3.11"
+explicit_package_bases = true
+check_untyped_defs = true
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = [
+    "ignore:verbose is deprecated:FutureWarning",
+    "ignore:A date index has been provided",
+]
