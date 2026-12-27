@@ -6,10 +6,10 @@ const BADGE_COLORS = {
   high: 'border-danger/40 bg-danger/10 text-danger',
 };
 
-const MetricCard = ({ title, value, unit, badge, subtitle, changes, details, trend, icon, state, className = '' }) => {
+const MetricCard = ({ id, title, value, unit, badge, subtitle, changes, details, trend, icon, state, className = '' }) => {
   if (state && !state.data) {
     return (
-      <div className={`panel p-4 md:p-5 ${className}`}>
+      <div id={id} className={`panel scroll-mt-20 p-4 md:p-5 ${className}`}>
         <p className="mb-3 text-sm text-muted">{title}</p>
         <LoadState state={state} name={`the ${title.toLowerCase()}`} />
       </div>
@@ -21,7 +21,7 @@ const MetricCard = ({ title, value, unit, badge, subtitle, changes, details, tre
   const isNumber = Number.isFinite(Number.parseFloat(value)) && unit != null;
 
   return (
-    <div className={`panel p-4 md:p-5 ${className}`}>
+    <div id={id} className={`panel scroll-mt-20 p-4 md:p-5 ${className}`}>
       <div className="flex items-start justify-between mb-4">
         <div>
           <p className="text-muted text-sm mb-1">{title}</p>

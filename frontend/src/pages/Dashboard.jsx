@@ -87,7 +87,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <MetricCard {...forecastCard(forecastState.data, metricsState.data)} state={forecastState} />
+        <MetricCard id="forecast" {...forecastCard(forecastState.data, metricsState.data)} state={forecastState} />
         <Section
           id="drivers"
           title="What is behind the forecast"

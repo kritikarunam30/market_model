@@ -1,138 +1,106 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { FaBrain, FaChartLine, FaNetworkWired } from 'react-icons/fa';
+import { fetchRiskIndex } from '../api/marketApi';
+import useApi from '../api/useApi';
+import DataFreshness from '../components/DataFreshness';
+import MetricCard from '../components/MetricCard';
 import NeonButton from '../components/NeonButton';
-import { FaChartLine, FaNetworkWired, FaBrain } from 'react-icons/fa';
+import { riskCard } from './metricCards';
 
 const FEATURES = [
   {
-    icon: <FaChartLine className="text-4xl" />,
-    title: 'VAR Spillover',
-    description: 'Analyze cross-market risk transmission using Vector Autoregression',
+    icon: FaChartLine,
+    title: 'Shock simulator',
+    description:
+      'See how India has tended to respond to a one-day move in the S&P 500, the rupee or the VIX, from a VAR model.',
+    link: '/dashboard#shock',
   },
   {
-    icon: <FaNetworkWired className="text-4xl" />,
-    title: 'Contagion Network',
-    description: 'Visualize systemic risk propagation across global markets',
+    icon: FaNetworkWired,
+    title: 'Links with India',
+    description: 'Compare how closely six markets move with India, over 60 days, a year or since 2018.',
+    link: '/dashboard#map',
   },
   {
-    icon: <FaBrain className="text-4xl" />,
-    title: 'ML Forecasting',
-    description: 'XGBoost-powered risk prediction with SHAP explanations',
+    icon: FaBrain,
+    title: 'Next-day forecast',
+    description: "An XGBoost forecast of the next trading day's score, with SHAP values showing what is behind it.",
+    link: '/dashboard#forecast',
   },
 ];
 
+const FACTS = [
+  { value: '7', label: 'Markets' },
+  { value: '3', label: 'Methods: VAR, Granger and XGBoost' },
+  { value: '2018', label: 'First year of data' },
+  { value: 'Daily', label: 'Closing prices' },
+];
+
+const TECHNOLOGIES = ['React', 'Tailwind CSS', 'Plotly', 'FastAPI', 'pandas', 'statsmodels', 'XGBoost'];
+
 const HomePage = () => {
   const navigate = useNavigate();
+  const riskState = useApi(fetchRiskIndex);
+  const openDashboard = () => navigate('/dashboard');
 
   return (
-    <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="py-10 px-4">
-        <div className="max-w-7xl mx-auto text-center">
-
-          <div className="relative z-10">
-            <h1 className="text-4xl md:text-5xl font-semibold mb-6 leading-tight">
-              <span className="text-ink">
-                Global Market
-              </span>
-              <br />
-              <span className="text-ink">Contagion Intelligence</span>
-            </h1>
-
-            <p className="text-lg text-soft mb-8 max-w-3xl mx-auto">
-              Research-grade systemic risk modeling platform combining VAR analysis, 
-              GARCH volatility, and ML forecasting for comprehensive 
-              financial contagion assessment.
-            </p>
-
-            <div className="flex justify-center gap-4 mb-16">
-              <NeonButton onClick={() => navigate('/dashboard')}>
-                Run Contagion Analysis
-              </NeonButton>
-            </div>
-
-            {/* Animated metrics */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto">
-              <div className="panel p-4">
-                <div className="font-mono text-2xl font-semibold text-ink">7</div>
-                <div className="text-sm text-muted">Markets</div>
-              </div>
-              <div className="panel p-4">
-                <div className="font-mono text-2xl font-semibold text-ink">3</div>
-                <div className="text-sm text-muted">Models</div>
-              </div>
-              <div className="panel p-4">
-                <div className="font-mono text-2xl font-semibold text-ink">800+</div>
-                <div className="text-sm text-muted">Data Points</div>
-              </div>
-              <div className="panel p-4">
-                <div className="font-mono text-2xl font-semibold text-ink">Real-time</div>
-                <div className="text-sm text-muted">Analysis</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section className="py-10 px-4">
-        <div className="max-w-7xl mx-auto">
-          <h2 className="text-2xl font-semibold text-center mb-12">
-            <span className="text-ink">
-              Advanced Analytics
-            </span>
-          </h2>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 justify-center items-center text-center">
-            {FEATURES.map((feature) => (
-              <div
-                key={feature.title}
-                className="panel p-6"
-              >
-                <div className="flex justify-center items-center text-brand mb-4">{feature.icon}</div>
-                <h3 className="text-xl font-semibold mb-2 text-ink">
-                  {feature.title}
-                </h3>
-                <p className="text-muted text-sm">{feature.description}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Tech Stack Section */}
-      <section className="py-10 px-4 border-t border-line">
-        <div className="max-w-7xl mx-auto text-center">
-          <h2 className="text-xl font-semibold mb-5 text-ink">
-            Powered by State-of-the-Art Technology
-          </h2>
-          <div className="flex flex-wrap justify-center gap-4">
-            {['FastAPI', 'React', 'Plotly', 'XGBoost', 'Granger', 'VAR', 'NetworkX'].map((tech) => (
-              <span
-                key={tech}
-                className="panel px-4 py-1.5 text-sm text-soft"
-              >
-                {tech}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="py-10 px-4">
-        <div className="max-w-4xl mx-auto text-center panel p-8">
-          <h2 className="text-2xl font-semibold mb-4 text-ink">
-            Ready to Analyze Systemic Risk?
-          </h2>
-          <p className="text-soft mb-8">
-            Start exploring global market contagion patterns and risk transmission dynamics.
+    <main className="mx-auto max-w-7xl space-y-14 px-4 py-10 md:py-16">
+      <section className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div>
+          <h1 className="text-4xl font-semibold leading-tight text-ink md:text-5xl">
+            How global market stress reaches India
+          </h1>
+          <p className="mt-4 max-w-2xl text-lg text-soft">
+            This dashboard scores the stress in India&apos;s market from 0 to 100, shows what is driving it, and
+            estimates which markets India follows and how quickly.
           </p>
-          <NeonButton onClick={() => navigate('/dashboard')}>
-            Launch Dashboard
-          </NeonButton>
+          <div className="mt-8">
+            <NeonButton onClick={openDashboard}>Open the dashboard</NeonButton>
+          </div>
+        </div>
+        <div className="space-y-3">
+          <MetricCard {...riskCard(riskState.data)} state={riskState} />
+          <DataFreshness date={riskState.data?.current?.date} />
         </div>
       </section>
-    </div>
+
+      <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        {FACTS.map((fact) => (
+          <div key={fact.label} className="panel flex flex-col-reverse justify-end p-4">
+            <dt className="text-sm text-muted">{fact.label}</dt>
+            <dd className="font-mono text-2xl font-semibold text-ink">{fact.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section>
+        <h2 className="mb-5 text-2xl font-semibold text-ink">What you can explore</h2>
+        <div className="grid gap-4 md:grid-cols-3">
+          {FEATURES.map(({ icon: Icon, title, description, link }) => (
+            <Link
+              key={title}
+              to={link}
+              className="panel block p-5 transition-colors hover:border-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              <Icon aria-hidden="true" className="mb-3 text-2xl text-brand" />
+              <h3 className="text-lg font-semibold text-ink">{title}</h3>
+              <p className="mt-1 text-sm text-soft">{description}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="mb-4 text-lg font-semibold text-ink">Built with</h2>
+        <ul className="flex flex-wrap gap-2">
+          {TECHNOLOGIES.map((technology) => (
+            <li key={technology} className="panel px-3 py-1.5 text-sm text-soft">
+              {technology}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </main>
   );
 };
 
