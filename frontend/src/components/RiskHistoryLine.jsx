@@ -14,8 +14,9 @@ const toTime = (date) => Date.parse(`${String(date).slice(0, 10)}T00:00:00Z`);
 const formatDate = (time, options) => new Date(time).toLocaleDateString('en-GB', { timeZone: 'UTC', ...options });
 const toBottom = (value) => `${(value / TOP) * 100}%`;
 
-// The whole score history as one plain line, for the home page. It is drawn as SVG because
-// the dashboard's chart library is far larger than the rest of the page.
+// The whole score history as one plain line, for the home page. It fills the height its
+// container leaves free. It is drawn as SVG because the dashboard's chart library is far
+// larger than the rest of the page.
 const RiskHistoryLine = ({ history, riskLabel }) => {
   const chart = useMemo(() => {
     const points = history.map((row) => ({ time: toTime(row.date), value: row.risk_index }));
@@ -38,10 +39,11 @@ const RiskHistoryLine = ({ history, riskLabel }) => {
 
   return (
     <figure
+      className="flex flex-1 flex-col"
       role="img"
       aria-label={`India's daily risk score since 2018. The highest was ${highest.value.toFixed(1)} in ${highestMonth}. The latest is ${latest.value.toFixed(2)}, on ${latestDay}.`}
     >
-      <div className="relative h-56 md:h-72">
+      <div className="relative min-h-56 flex-1">
         {LEVELS.map((level) => (
           <div key={level.value} className="absolute inset-x-0 border-t border-line" style={{ bottom: toBottom(level.value) }}>
             <span className="absolute bottom-1 left-0 text-xs text-muted">

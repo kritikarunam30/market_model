@@ -51,37 +51,36 @@ const HomePage = () => {
 
   return (
     <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <section className="pb-10 pt-8 md:pt-10">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="text-3xl font-semibold leading-tight text-ink xl:text-4xl">
-              How global market stress reaches India
-            </h1>
-            <p className="mt-2 text-soft">One score for market stress in India, every trading day since 2018.</p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-3 text-sm">
-            <NeonButton onClick={() => navigate('/dashboard')}>Open the dashboard</NeonButton>
-            <NeonButton variant="secondary" onClick={() => navigate('/#guide')}>
-              See what it shows
-            </NeonButton>
-          </div>
+      {/* Fills the first screen below the navigation bar, with the graph rising from its bottom edge. */}
+      <section className="flex min-h-[calc(100svh-57px)] flex-col pt-8 md:pt-10">
+        <h1 className="text-3xl font-semibold leading-tight text-ink xl:text-4xl">
+          How global market stress reaches India
+        </h1>
+        <p className="mt-3 max-w-2xl text-soft">
+          Contagion is when trouble in one market spreads to others. This project turns daily prices from seven markets
+          into one stress score for India, then shows what is behind it.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-3 text-sm">
+          <NeonButton onClick={() => navigate('/dashboard')}>Open the dashboard</NeonButton>
+          <NeonButton variant="secondary" onClick={() => navigate('/#guide')}>
+            See what it shows
+          </NeonButton>
         </div>
-        <div className="mt-6">
+        <div className="mt-6 flex flex-1 flex-col pb-3">
           {riskState.data ? (
             <RiskHistoryLine history={riskState.data.history} riskLabel={riskState.data.current?.risk_label} />
           ) : (
-            <LoadState state={riskState} name="the risk score" height={316} />
+            <LoadState state={riskState} name="the risk score" height={252} />
           )}
         </div>
       </section>
 
       <div className={`${SECTION} ${COLUMNS}`}>
         <section>
-          <h2 className={HEADING}>What this project is about</h2>
+          <h2 className={HEADING}>What the score covers</h2>
           <p className="mt-3 text-soft">
-            Contagion is when trouble in one market spreads to others. This project follows seven markets: India, the
-            US, the UK, Japan, Germany, Hong Kong and China. It turns their daily prices into one stress score for
-            India, then shows the reasons behind it.
+            The seven markets are India, the US, the UK, Japan, Germany, Hong Kong and China. The score runs from 0
+            (calm) to 100 (extreme), with one for every trading day since 2018.
           </p>
         </section>
         <section>
