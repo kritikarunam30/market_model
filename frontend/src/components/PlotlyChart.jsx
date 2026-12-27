@@ -1,4 +1,5 @@
 import { Suspense, useMemo, useState } from 'react';
+import { downloadCsv } from './downloadCsv';
 import LoadState from './LoadState';
 import RangeButtons from './RangeButtons';
 import Section from './Section';
@@ -53,7 +54,7 @@ const PlotlyChart = ({ state, className = '' }) => {
       .filter((row) => Number.isFinite(row.riskIndex));
 
     if (!allPoints.length) {
-      return { traces: [], yMax: 100 };
+      return { traces: [], points: [], yMax: 100 };
     }
 
     const latest = allPoints[allPoints.length - 1];
@@ -63,6 +64,7 @@ const PlotlyChart = ({ state, className = '' }) => {
     const latestColor = COLOR_BY_RISK[latest.riskLabel] ?? COLORS.data;
 
     return {
+      points,
       // Always show where High begins, even when the line stays far below it.
       yMax: Math.min(100, Math.max(75, highest + 5)),
       traces: [
@@ -101,6 +103,15 @@ const PlotlyChart = ({ state, className = '' }) => {
       ],
     };
   }, [history, rangeLabel]);
+
+  const downloadRange = () => {
+    const { points } = chartData;
+    downloadCsv(
+      `india-risk-score_${points[0].date}_to_${points.at(-1).date}.csv`,
+      ['date', 'risk_score', 'risk_level'],
+      points.map((point) => [point.date, point.riskIndex, point.riskLabel])
+    );
+  };
 
   const layout = useMemo(
     () => ({
@@ -171,12 +182,22 @@ const PlotlyChart = ({ state, className = '' }) => {
       className={className}
       actions={
         history?.length > 0 && (
-          <RangeButtons
-            groupLabel="Chart time range"
-            options={RANGES}
-            selected={rangeLabel}
-            onSelect={setRangeLabel}
-          />
+          <div className="flex flex-wrap gap-2">
+            <RangeButtons
+              groupLabel="Chart time range"
+              options={RANGES}
+              selected={rangeLabel}
+              onSelect={setRangeLabel}
+            />
+            <button
+              type="button"
+              title="Download the days shown as a spreadsheet file"
+              onClick={downloadRange}
+              className="rounded-md border border-line px-3 py-1.5 text-sm text-soft transition-colors hover:border-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              Download CSV
+            </button>
+          </div>
         )
       }
     >
