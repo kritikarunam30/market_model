@@ -89,6 +89,19 @@ npm run dev
 
 The application will be available at `http://localhost:5173`
 
+## Daily Data Update
+
+`.github/workflows/update-market-data.yml` downloads new closing prices after each trading day, checks that the dashboard works with them, and commits `backend/data/market_data.csv`. If the download or the check fails, the last good data stays in place.
+
+- It starts running once the file is on the default branch.
+- To run it straight away, open the **Actions** tab on GitHub, choose **Update market data**, then **Run workflow**.
+- To update locally, run `python download_data.py` and then `python check_market_data.py` in `backend`.
+
+## Deployment Settings
+
+- `VITE_API_URL` (frontend, at build time): the backend's address, for example `https://api.example.com`. Default: `http://127.0.0.1:8000`
+- `CORS_ALLOW_ORIGINS` (backend): the website addresses allowed to call the API, separated by commas. Default: the local development addresses
+
 ## API Endpoints
 
 - `GET /api/risk-index` - Get current risk index and historical data (add `?history_range=all` for every day's score)

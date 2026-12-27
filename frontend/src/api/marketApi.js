@@ -1,7 +1,10 @@
 import axios from "axios";
 
+// Set VITE_API_URL when building for a deployed backend. It defaults to the local one.
+const API_URL = (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
+
 const api = axios.create({
-  baseURL: "http://127.0.0.1:8000/api",
+  baseURL: `${API_URL}/api`,
 });
 
 export const fetchRiskIndex = async () => {
