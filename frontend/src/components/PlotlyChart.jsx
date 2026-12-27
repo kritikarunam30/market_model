@@ -38,7 +38,7 @@ const rangeStart = (latestDay, months) => {
 };
 
 // Tall enough on wide screens to line up with the two panels beside it.
-const CHART_HEIGHT = 'h-[320px] lg:h-[490px]';
+const CHART_HEIGHT = 'h-[320px] lg:h-[530px]';
 
 const PlotlyChart = ({ state, className = '' }) => {
   const history = state.data?.history;

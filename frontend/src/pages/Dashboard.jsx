@@ -1,7 +1,7 @@
 import BarList from "../components/BarList";
+import ChangeBars from "../components/ChangeBars";
 import ContagionNetwork from "../components/ContagionNetwork";
 import DataFreshness from "../components/DataFreshness";
-import DivergingBars from "../components/DivergingBars";
 import LoadState from "../components/LoadState";
 import MetricCard from "../components/MetricCard";
 import PlotlyChart from "../components/PlotlyChart";
@@ -58,7 +58,7 @@ export default function Dashboard() {
       </header>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <MetricCard {...riskCard(risk)} state={riskState} />
+        <MetricCard id="score" {...riskCard(risk)} state={riskState} />
         <PlotlyChart state={riskState} className="lg:col-span-2 lg:row-span-2" />
         <ScoreMovers state={riskState} />
       </div>
@@ -99,7 +99,7 @@ export default function Dashboard() {
             {(data) => {
               const items = driverBars(data);
               return items.length ? (
-                <DivergingBars items={items} />
+                <ChangeBars items={items} loweredTitle="Pulls it down" raisedTitle="Pushes it up" stacked />
               ) : (
                 <p className="text-sm text-soft">There is not enough data to explain this forecast.</p>
               );
@@ -107,8 +107,8 @@ export default function Dashboard() {
           </LoadState>
         </Section>
         <div className="grid gap-4">
-          <MetricCard {...timingCard(varState.data)} state={varState} />
-          <MetricCard {...sourceCard(grangerState.data)} state={grangerState} />
+          <MetricCard id="timing" {...timingCard(varState.data)} state={varState} />
+          <MetricCard id="source" {...sourceCard(grangerState.data)} state={grangerState} />
         </div>
       </div>
 

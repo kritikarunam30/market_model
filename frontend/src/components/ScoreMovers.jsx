@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { moverBars } from '../pages/riskComponents';
-import DivergingBars from './DivergingBars';
+import ChangeBars from './ChangeBars';
 import LoadState from './LoadState';
 import RangeButtons from './RangeButtons';
 import Section from './Section';
@@ -11,11 +11,26 @@ const PERIODS = [
   { label: '1M', name: '1 month', key: '1m' },
 ];
 
-const describeTotal = (change, periodName) => {
-  if (change == null) return `There is not enough data for ${periodName}.`;
-  if (change === 0) return `The score is unchanged over ${periodName}.`;
-  return `The score ${change > 0 ? 'rose' : 'fell'} ${Math.abs(change).toFixed(2)} points over ${periodName}.`;
-};
+const BeforeAndAfter = ({ score, change, periodName }) => (
+  <dl role="status" className="mb-5 flex items-end gap-4 border-b border-line pb-4">
+    <div>
+      <dt className="text-xs text-muted">{periodName} ago</dt>
+      <dd className="font-mono text-2xl font-medium text-muted">{(score - change).toFixed(2)}</dd>
+    </div>
+    <span aria-hidden="true" className="pb-1 text-lg text-muted">→</span>
+    <div>
+      <dt className="text-xs text-muted">Now</dt>
+      <dd className="font-mono text-2xl font-semibold text-ink">{score.toFixed(2)}</dd>
+    </div>
+    <div className="ml-auto text-right">
+      <dt className="text-xs text-muted">Change</dt>
+      <dd className={`font-mono text-2xl font-semibold ${change > 0 ? 'text-danger' : 'text-ink'}`}>
+        {change > 0 ? '+' : change < 0 ? '−' : ''}
+        {Math.abs(change).toFixed(2)}
+      </dd>
+    </div>
+  </dl>
+);
 
 const ScoreMovers = ({ state, className }) => {
   const [periodLabel, setPeriodLabel] = useState('1M');
@@ -24,7 +39,7 @@ const ScoreMovers = ({ state, className }) => {
   return (
     <Section
       id="movers"
-      title="What moved it"
+      title="What moved the score"
       className={className}
       actions={
         <RangeButtons
@@ -35,15 +50,21 @@ const ScoreMovers = ({ state, className }) => {
         />
       }
     >
-      <LoadState state={state} name="the score changes" height={200}>
-        {(data) => (
-          <>
-            <p role="status" className="mb-3 text-sm text-soft">
-              {describeTotal(data.current?.context?.changes?.[period.key], period.name)}
-            </p>
-            <DivergingBars items={moverBars(data.current?.context?.component_changes?.[period.key])} />
-          </>
-        )}
+      <LoadState state={state} name="the score changes" height={260}>
+        {({ current }) => {
+          const change = current?.context?.changes?.[period.key];
+          if (change == null) return <p className="text-sm text-soft">There is not enough data for {period.name}.</p>;
+          return (
+            <>
+              <BeforeAndAfter score={current.risk_index} change={change} periodName={period.name} />
+              <ChangeBars
+                items={moverBars(current.context.component_changes?.[period.key])}
+                loweredTitle="Pulled it down"
+                raisedTitle="Pushed it up"
+              />
+            </>
+          );
+        }}
       </LoadState>
     </Section>
   );
