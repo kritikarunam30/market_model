@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import LoadingSpinner from './LoadingSpinner';
+import RangeButtons from './RangeButtons';
 import PlotModule from "react-plotly.js";
 import { fetchRiskIndex } from '../api/marketApi';
 
@@ -232,24 +233,12 @@ const PlotlyChart = ({ history = [], loading = false, error = '', height = 360, 
       <div className={`w-full rounded-xl shadow-lg bg-black/25 p-4 md:p-6 ${className}`}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-xl font-semibold text-white">Risk Index Over Time</h3>
-          <div role="group" aria-label="Chart time range" className="flex gap-1">
-            {RANGES.map((range) => (
-              <button
-                key={range.label}
-                type="button"
-                title={range.name}
-                aria-pressed={range.label === rangeLabel}
-                onClick={() => setRangeLabel(range.label)}
-                className={`rounded-lg border px-3 py-2 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neon-green/50 ${
-                  range.label === rangeLabel
-                    ? 'border-neon-green/30 bg-neon-green/20 text-neon-green'
-                    : 'border-white/10 text-gray-300 hover:text-neon-green hover:bg-neon-green/10'
-                }`}
-              >
-                {range.label}
-              </button>
-            ))}
-          </div>
+          <RangeButtons
+            groupLabel="Chart time range"
+            options={RANGES}
+            selected={rangeLabel}
+            onSelect={setRangeLabel}
+          />
         </div>
         <Plot
           data={chartData.traces}

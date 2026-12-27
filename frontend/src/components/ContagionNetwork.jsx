@@ -1,6 +1,7 @@
-import { Suspense, useMemo } from "react";
+import { Suspense, useMemo, useState } from "react";
 import PlotModule from "react-plotly.js";
 import worldOutline from "plotly.js/dist/topojson/world_110m.json";
+import RangeButtons from "./RangeButtons";
 
 const Plot = PlotModule?.default?.default ?? PlotModule?.default ?? PlotModule;
 
@@ -13,6 +14,8 @@ window.PlotlyGeoAssets.topojson.world_110m = worldOutline;
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 const toNumberOrNull = (value) => {
+  // Number(null) is 0, which would show missing data as a real zero.
+  if (value == null) return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
@@ -76,6 +79,17 @@ const CORRELATION_COLORS = [
 ];
 
 const CORRELATION_GRADIENT = `linear-gradient(to right, ${CORRELATION_COLORS.map(([, color]) => color).join(", ")})`;
+
+const PERIODS = [
+  {
+    label: "60D",
+    name: "Last 60 trading days",
+    key: "60d",
+    description: "Based on the last 60 trading days. Short periods swing more, so ignore small differences.",
+  },
+  { label: "1Y", name: "Last year", key: "1y", description: "Based on the last year of data." },
+  { label: "All", name: "All data", key: "all", description: "Averaged over all available data, which can hide recent shifts." },
+];
 
 const INDIA_POINT = { lat: 22, lon: 79 };
 
@@ -174,6 +188,7 @@ const normalizeHeatmapRows = (data) => {
         market,
         country: formatLabel(String(market || "")),
         influence_score: influence == null ? null : Math.abs(influence),
+        windows: edge?.windows,
         correlation_score: influence,
         granger_score: null,
         var_score: null,
@@ -185,31 +200,44 @@ const normalizeHeatmapRows = (data) => {
   return rows.filter((item) => item.market && String(item.market).toLowerCase() !== "india");
 };
 
+// Swap in the correlation for the chosen period. Rows without periods keep their one value.
+const applyPeriod = (row, periodKey) => {
+  if (!row.windows) return row;
+  const correlation = toNumberOrNull(row.windows[periodKey]);
+  return {
+    ...row,
+    correlation_score: correlation,
+    influence_score: correlation == null ? null : Math.abs(correlation),
+  };
+};
+
 const ContagionNetwork = ({ data, macroScores = {} }) => {
-  const rows = useMemo(
-    () =>
-      normalizeHeatmapRows(data)
-        .filter((row) => row.influence_score != null)
-        .sort((a, b) => b.influence_score - a.influence_score),
-    [data]
-  );
+  const [periodLabel, setPeriodLabel] = useState("All");
+  const period = PERIODS.find((option) => option.label === periodLabel);
+
+  const rows = useMemo(() => normalizeHeatmapRows(data), [data]);
+  const hasPeriods = rows.some((row) => row.windows);
 
   const markets = useMemo(
     () =>
-      rows.map((row) => ({
-        key: normalizeMarketKey(row.market),
-        name: macroScores?.[row.market]?.label || row.country || formatLabel(row.market),
-        // Colour and bar length show the strength; the number keeps its sign.
-        strength: clamp(row.influence_score, 0, 1),
-        correlation: formatNumeric(row.correlation_score ?? row.influence_score, 2),
-        stress: formatNumeric(
-          toNumberOrNull(row?.macro_score) ?? toNumberOrNull(row?.macroStressScore) ?? resolveMacroScore(row?.market, macroScores),
-          2
-        ),
-        iso3: resolveIso3(row),
-        point: MARKET_POINTS[normalizeMarketKey(row.market)],
-      })),
-    [rows, macroScores]
+      rows
+        .map((row) => applyPeriod(row, period.key))
+        .filter((row) => row.influence_score != null)
+        .sort((a, b) => b.influence_score - a.influence_score)
+        .map((row) => ({
+          key: normalizeMarketKey(row.market),
+          name: macroScores?.[row.market]?.label || row.country || formatLabel(row.market),
+          // Colour and bar length show the strength; the number keeps its sign.
+          strength: clamp(row.influence_score, 0, 1),
+          correlation: formatNumeric(row.correlation_score ?? row.influence_score, 2),
+          stress: formatNumeric(
+            toNumberOrNull(row?.macro_score) ?? toNumberOrNull(row?.macroStressScore) ?? resolveMacroScore(row?.market, macroScores),
+            2
+          ),
+          iso3: resolveIso3(row),
+          point: MARKET_POINTS[normalizeMarketKey(row.market)],
+        })),
+    [rows, macroScores, period.key]
   );
 
   const mapTrace = useMemo(() => {
@@ -304,7 +332,7 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
     []
   );
 
-  if (!markets.length) {
+  if (!markets.length && !hasPeriods) {
     return (
       <div className="rounded-xl border border-neon-green/20 bg-black/20 p-8 text-center">
         <h3 className="text-lg font-semibold text-white mb-2">India-Centric Global Influence Map</h3>
@@ -315,11 +343,21 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h3 className="text-xl font-semibold text-white">India-Centric Global Influence Map</h3>
-        <p className="text-sm text-gray-300 mt-1">
-          How closely each market moves with India on the same day. 1 means they always move together, 0 means no link.
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 className="text-xl font-semibold text-white">India-Centric Global Influence Map</h3>
+          <p className="text-sm text-gray-300 mt-1">
+            How closely each market moves with India on the same day. 1 means they always move together, 0 means no link.
+          </p>
+        </div>
+        {hasPeriods && (
+          <RangeButtons
+            groupLabel="Correlation time period"
+            options={PERIODS}
+            selected={periodLabel}
+            onSelect={setPeriodLabel}
+          />
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-center">
@@ -339,6 +377,11 @@ const ContagionNetwork = ({ data, macroScores = {} }) => {
 
         <div>
           <h4 className="font-semibold text-white">Correlation with India</h4>
+          {hasPeriods && (
+            <p role="status" className="mt-1 text-xs text-gray-400">
+              {markets.length ? period.description : "Not enough data for this period."}
+            </p>
+          )}
           <ol className="mt-3 space-y-4">
             {markets.map((market) => (
               <li key={market.key}>
