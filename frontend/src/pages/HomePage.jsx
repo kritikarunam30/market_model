@@ -6,6 +6,7 @@ import DataFreshness from '../components/DataFreshness';
 import MetricCard from '../components/MetricCard';
 import NeonButton from '../components/NeonButton';
 import { riskCard } from './metricCards';
+import usePageTitle from './usePageTitle';
 
 const FEATURES = [
   {
@@ -40,6 +41,7 @@ const TECHNOLOGIES = ['React', 'Tailwind CSS', 'Plotly', 'FastAPI', 'pandas', 's
 
 const HomePage = () => {
   const navigate = useNavigate();
+  usePageTitle('Market Contagion: how global stress reaches India');
   const riskState = useApi(fetchRiskIndex);
   const openDashboard = () => navigate('/dashboard');
 

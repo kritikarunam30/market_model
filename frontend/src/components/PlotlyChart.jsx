@@ -201,7 +201,7 @@ const PlotlyChart = ({ state, className = '' }) => {
         {() =>
           chartData.traces.length ? (
             <Suspense fallback={<div className={`${CHART_HEIGHT} animate-pulse rounded-md bg-line/60`} />}>
-              <div className={CHART_HEIGHT}>
+              <div role="img" aria-label="Line chart of the daily risk score. Use Download CSV for the figures." className={CHART_HEIGHT}>
                 <Plot
                   data={chartData.traces}
                   layout={layout}

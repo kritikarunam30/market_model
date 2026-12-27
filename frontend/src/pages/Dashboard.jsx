@@ -22,8 +22,10 @@ import useApi from "../api/useApi";
 import { driverBars } from "./forecastDrivers";
 import { breakdownBars, countryBars } from "./riskComponents";
 import { forecastCard, riskCard, sourceCard, timingCard } from "./metricCards";
+import usePageTitle from "./usePageTitle";
 
 export default function Dashboard() {
+  usePageTitle("Dashboard | Market Contagion");
   const riskState = useApi(fetchRiskIndex);
   const varState = useApi(fetchVarAnalysis);
   const grangerState = useApi(fetchGrangerAnalysis);

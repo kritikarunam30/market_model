@@ -171,7 +171,7 @@ const ShockSimulator = ({ state }) => {
               <div>
                 <h3 className="mb-2 text-sm text-soft">Total move in Indian shares, with a 95% range</h3>
                 <Suspense fallback={<div className={`${CHART_HEIGHT} animate-pulse rounded-md bg-line/60`} />}>
-                  <div className={CHART_HEIGHT}>
+                  <div role="img" aria-label={`Line chart of the total move in Indian shares over ${data.horizon_days} trading days`} className={CHART_HEIGHT}>
                     <Plot
                       data={traces}
                       layout={layout}

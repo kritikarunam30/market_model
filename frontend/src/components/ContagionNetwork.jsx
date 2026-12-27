@@ -344,7 +344,7 @@ const ContagionNetwork = ({ state, macroScores = {} }) => {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-center">
         <div className="overflow-hidden rounded-lg border border-line bg-page p-2 md:p-3">
           <Suspense fallback={<div className={`${MAP_HEIGHT} animate-pulse rounded-md bg-line/60`} />}>
-            <div className={MAP_HEIGHT}>
+            <div role="img" aria-label="World map of the correlations listed beside it" className={MAP_HEIGHT}>
               <Plot
                 data={mapTrace}
                 layout={mapLayout}

@@ -10,7 +10,7 @@ const MetricCard = ({ id, title, value, unit, badge, subtitle, changes, details,
   if (state && !state.data) {
     return (
       <div id={id} className={`panel scroll-mt-20 p-4 md:p-5 ${className}`}>
-        <p className="mb-3 text-sm text-muted">{title}</p>
+        <h2 className="mb-3 text-sm text-muted">{title}</h2>
         <LoadState state={state} name={`the ${title.toLowerCase()}`} />
       </div>
     );
@@ -24,12 +24,12 @@ const MetricCard = ({ id, title, value, unit, badge, subtitle, changes, details,
     <div id={id} className={`panel scroll-mt-20 p-4 md:p-5 ${className}`}>
       <div className="flex items-start justify-between mb-4">
         <div>
-          <p className="text-muted text-sm mb-1">{title}</p>
+          <h2 className="text-muted text-sm mb-1">{title}</h2>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h3 className={`font-semibold text-ink ${isNumber ? 'font-mono text-3xl' : 'text-2xl'}`}>
+            <p className={`font-semibold text-ink ${isNumber ? 'font-mono text-3xl' : 'text-2xl'}`}>
               {value}
               {unit && <span className="ml-2 text-lg font-medium text-muted">{unit}</span>}
-            </h3>
+            </p>
             {badge && (
               <span
                 className={`rounded-full border px-3 py-0.5 text-sm font-semibold ${
