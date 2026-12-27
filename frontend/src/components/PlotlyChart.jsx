@@ -35,7 +35,10 @@ const rangeStart = (latestDay, months) => {
   return start.toISOString().slice(0, 10);
 };
 
-const PlotlyChart = ({ state, height = 360, className = '' }) => {
+// Tall enough on wide screens to line up with the two panels beside it.
+const CHART_HEIGHT = 'h-[320px] lg:h-[490px]';
+
+const PlotlyChart = ({ state, className = '' }) => {
   const history = state.data?.history;
   const [rangeLabel, setRangeLabel] = useState('6M');
 
@@ -104,7 +107,7 @@ const PlotlyChart = ({ state, height = 360, className = '' }) => {
       paper_bgcolor: 'rgba(0,0,0,0)',
       plot_bgcolor: 'rgba(0,0,0,0)',
       font: { color: COLORS.muted, family: FONT_SANS },
-      margin: { t: 8, r: 16, b: 40, l: 40 },
+      margin: { t: 8, r: 16, b: 28, l: 32 },
       dragmode: false,
       hovermode: 'closest',
       showlegend: false,
@@ -177,17 +180,19 @@ const PlotlyChart = ({ state, height = 360, className = '' }) => {
         )
       }
     >
-      <LoadState state={state} name="the risk history" height={height}>
+      <LoadState state={state} name="the risk history" height={320}>
         {() =>
           chartData.traces.length ? (
-            <Suspense fallback={<div className="animate-pulse rounded-md bg-line/60" style={{ height }} />}>
-              <Plot
-                data={chartData.traces}
-                layout={layout}
-                config={config}
-                style={{ width: '100%', height }}
-                useResizeHandler={true}
-              />
+            <Suspense fallback={<div className={`${CHART_HEIGHT} animate-pulse rounded-md bg-line/60`} />}>
+              <div className={CHART_HEIGHT}>
+                <Plot
+                  data={chartData.traces}
+                  layout={layout}
+                  config={config}
+                  style={{ width: '100%', height: '100%' }}
+                  useResizeHandler={true}
+                />
+              </div>
             </Suspense>
           ) : (
             <p className="text-sm text-soft">No risk history available.</p>

@@ -1,4 +1,3 @@
-import { useMemo, useState } from "react";
 import BarList from "../components/BarList";
 import ContagionNetwork from "../components/ContagionNetwork";
 import DataFreshness from "../components/DataFreshness";
@@ -16,11 +15,10 @@ import {
   fetchNetwork,
 } from "../api/marketApi";
 import useApi from "../api/useApi";
-import { breakdownBars } from "./riskComponents";
+import { breakdownBars, countryBars } from "./riskComponents";
 import { forecastCard, riskCard, sourceCard, timingCard } from "./metricCards";
 
 export default function Dashboard() {
-  const [selectedCountry, setSelectedCountry] = useState("india");
   const riskState = useApi(fetchRiskIndex);
   const varState = useApi(fetchVarAnalysis);
   const grangerState = useApi(fetchGrangerAnalysis);
@@ -30,22 +28,6 @@ export default function Dashboard() {
   const { data: forecastMetrics } = useApi(fetchForecastMetrics);
   const risk = riskState.data;
   const marketMacroScores = risk?.current?.market_macro_scores || {};
-
-  const countryOptions = useMemo(
-    () =>
-      Object.entries(marketMacroScores).map(([code, details]) => ({
-        code,
-        label: details?.label || code,
-      })),
-    [marketMacroScores]
-  );
-
-  const selectedCountryDetails = useMemo(
-    () =>
-      marketMacroScores[selectedCountry]
-      || (countryOptions.length ? marketMacroScores[countryOptions[0].code] : null),
-    [marketMacroScores, selectedCountry, countryOptions]
-  );
 
   return (
     <main className="mx-auto max-w-7xl space-y-4 px-4 py-6">
@@ -67,59 +49,36 @@ export default function Dashboard() {
         <ScoreMovers state={riskState} />
       </div>
 
-      <Section
-        id="breakdown"
-        title="What makes up the score"
-        description="Each part's share of today's score, largest first."
-      >
-        <LoadState state={riskState} name="the breakdown" height={300}>
-          {(data) => (
-            <BarList className="space-y-3" max={100} items={breakdownBars(data.current?.breakdown)} />
-          )}
-        </LoadState>
-      </Section>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Section
+          id="breakdown"
+          title="What makes up the score"
+          description="Each part's share of today's score, largest first."
+        >
+          <LoadState state={riskState} name="the breakdown" height={300}>
+            {(data) => (
+              <BarList className="space-y-3" max={100} items={breakdownBars(data.current?.breakdown)} />
+            )}
+          </LoadState>
+        </Section>
+        <Section
+          id="countries"
+          title="Market stress by country"
+          description="Each score compares a market with its own history since 2018, from 0 (calm) to 100 (extreme). It shows who is unusually stressed today, not who is riskiest."
+        >
+          <LoadState state={riskState} name="the country scores" height={340}>
+            {() => (
+              <BarList className="space-y-3" max={100} items={countryBars(marketMacroScores)} />
+            )}
+          </LoadState>
+        </Section>
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <MetricCard {...forecastCard(forecastState.data, forecastMetrics)} state={forecastState} />
         <MetricCard {...timingCard(varState.data)} state={varState} />
         <MetricCard {...sourceCard(grangerState.data)} state={grangerState} />
       </div>
-
-      <Section
-        id="countries"
-        title="Country macro stress"
-        actions={
-          countryOptions.length > 0 && (
-            <select
-                value={selectedCountry}
-                onChange={(e) => setSelectedCountry(e.target.value)}
-                className="w-full rounded-md border border-line bg-page px-3 py-2 text-ink transition-colors hover:border-muted focus:outline-none focus:ring-2 focus:ring-brand"
-              >
-                {countryOptions.map((option) => (
-                  <option key={option.code} value={option.code} className="bg-panel text-ink">
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-          )
-        }
-      >
-        <LoadState state={riskState} name="the country scores" height={110}>
-          {() => (
-            <div className="rounded-md border border-line bg-page p-4">
-              <p className="text-sm text-muted">
-                {selectedCountryDetails?.label || "Selected Country"} macro stress score
-              </p>
-              <p className="mt-1 font-mono text-3xl font-semibold text-ink">
-                {selectedCountryDetails?.score != null ? selectedCountryDetails.score : "N/A"}
-              </p>
-              <p className="mt-2 text-xs text-muted">
-                Score normalized to 0-100 using market equity, VIX, FX, rates, and commodity indicators.
-              </p>
-            </div>
-          )}
-        </LoadState>
-      </Section>
 
       <ContagionNetwork state={networkState} macroScores={marketMacroScores} />
     </main>

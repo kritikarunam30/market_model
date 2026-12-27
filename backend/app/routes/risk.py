@@ -44,6 +44,8 @@ _COMPONENT_FIELDS = [
     ("india_global_correlation", "india_global_corr_score", "india_global_correlation"),
 ]
 
+SIGNALS = ["equity", "vix", "fx", "bond", "commodity"]
+
 # Look-back periods in trading days.
 CHANGE_PERIODS = {"1d": 1, "1w": 5, "1m": 21}
 
@@ -94,6 +96,13 @@ def _build_market_macro_scores(row) -> dict:
             "score": round(float(value), 2),
         }
 
+    return market_scores
+
+
+def _add_signals(market_scores: dict, price_columns) -> dict:
+    """Say which kinds of data each market's score uses, since not every market has all of them."""
+    for market, details in market_scores.items():
+        details["signals"] = [signal for signal in SIGNALS if f"{market}_{signal}_close" in price_columns]
     return market_scores
 
 
@@ -152,7 +161,7 @@ def get_risk_index(history_range: Literal["recent", "all"] = "recent"):
         "risk_index": round(float(latest_row["risk_index"]), 2),
         "risk_label": str(latest_row["risk_label"]),
         "breakdown": _build_breakdown(latest_row),
-        "market_macro_scores": _build_market_macro_scores(latest_row),
+        "market_macro_scores": _add_signals(_build_market_macro_scores(latest_row), prices.columns),
         "context": _build_context(risk_df),
     }
 

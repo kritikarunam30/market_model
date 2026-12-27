@@ -1,3 +1,5 @@
+import { MARKETS } from './markets';
+
 // The five parts of the risk score, named and explained for readers. Keys match the API.
 export const RISK_COMPONENTS = [
   {
@@ -37,3 +39,31 @@ export const moverBars = (changes) =>
   RISK_COMPONENTS.map(({ key, name }) => ({ key, name, value: changes?.[key] }))
     .filter((item) => item.value != null)
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+
+const signalName = (market, signal) =>
+  ({
+    equity: 'shares',
+    vix: 'volatility index',
+    fx: MARKETS[market]?.currency ?? 'currency',
+    bond: 'bond yields',
+    commodity: MARKETS[market]?.commodity ?? 'a commodity',
+  })[signal] ?? signal;
+
+const listSignals = (market, signals) => {
+  if (!signals?.length) return null;
+  const names = signals.map((signal) => signalName(market, signal));
+  const text = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+  return `Based on ${text}.`;
+};
+
+export const countryBars = (marketScores) =>
+  Object.entries(marketScores ?? {})
+    .filter(([, details]) => details?.score != null)
+    .sort(([, a], [, b]) => b.score - a.score)
+    .map(([key, details]) => ({
+      key,
+      name: details.label ?? key,
+      value: details.score,
+      label: details.score.toFixed(1),
+      note: listSignals(key, details.signals),
+    }));
