@@ -1,5 +1,6 @@
 import { Suspense, useMemo, useState } from "react";
 import Plot from "./Plot";
+import BarList from "./BarList";
 import LoadState from "./LoadState";
 import RangeButtons from "./RangeButtons";
 import Section from "./Section";
@@ -370,23 +371,18 @@ const ContagionNetwork = ({ state, macroScores = {} }) => {
               {markets.length ? period.description : "Not enough data for this period."}
             </p>
           )}
-          <ol className="mt-3 space-y-4">
-            {markets.map((market) => (
-              <li key={market.key}>
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-ink">{market.name}</span>
-                  <span className="font-mono font-medium text-ink">{market.correlation}</span>
-                </div>
-                <div aria-hidden="true" className="mt-1 h-2 rounded-r bg-line">
-                  <div
-                    className="h-full rounded-r"
-                    style={{ backgroundColor: barColor(market.value), width: `${Math.abs(market.value) * 100}%` }}
-                  />
-                </div>
-                <p className="mt-1 text-xs text-muted">Macro stress score: {market.stress}</p>
-              </li>
-            ))}
-          </ol>
+          <BarList
+            className="mt-3 space-y-4"
+            max={1}
+            items={markets.map((market) => ({
+              key: market.key,
+              name: market.name,
+              value: market.value,
+              label: market.correlation,
+              note: `Macro stress score: ${market.stress}`,
+              color: barColor(market.value),
+            }))}
+          />
         </div>
       </div>
 

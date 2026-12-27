@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import BarList from "../components/BarList";
 import ContagionNetwork from "../components/ContagionNetwork";
 import DataFreshness from "../components/DataFreshness";
 import LoadState from "../components/LoadState";
@@ -14,30 +15,8 @@ import {
   fetchNetwork,
 } from "../api/marketApi";
 import useApi from "../api/useApi";
+import { breakdownBars } from "./riskComponents";
 import { forecastCard, riskCard, sourceCard, timingCard } from "./metricCards";
-
-const BREAKDOWN_ITEMS = [
-  {
-    key: "india_domestic_contribution",
-    label: "India Domestic Macro Contribution",
-  },
-  {
-    key: "global_market_contribution",
-    label: "Global Markets Macro Contribution",
-  },
-  {
-    key: "global_vix_contribution",
-    label: "Global Volatility Index Contribution (VIX)",
-  },
-  {
-    key: "india_drawdown_contribution",
-    label: "India Drawdown Contribution",
-  },
-  {
-    key: "india_global_correlation_contribution",
-    label: "India-Global Correlation Contribution",
-  },
-];
 
 export default function Dashboard() {
   const [selectedCountry, setSelectedCountry] = useState("india");
@@ -49,7 +28,6 @@ export default function Dashboard() {
   // Only adds context to the forecast card, which works without it.
   const { data: forecastMetrics } = useApi(fetchForecastMetrics);
   const risk = riskState.data;
-  const riskBreakdown = risk?.current?.breakdown;
   const marketMacroScores = risk?.current?.market_macro_scores || {};
 
   const countryOptions = useMemo(
@@ -90,20 +68,11 @@ export default function Dashboard() {
       <Section
         id="breakdown"
         title="What makes up the score"
-        description="Contributions are percentage shares of the current composite risk score."
+        description="Each part's share of today's score, largest first."
       >
-        <LoadState state={riskState} name="the breakdown" height={110}>
-          {() => (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
-              {BREAKDOWN_ITEMS.map((item) => (
-                <div key={item.key} className="rounded-md border border-line bg-page p-4">
-                  <p className="mb-2 text-xs uppercase tracking-wide text-muted">{item.label}</p>
-                  <p className="font-mono text-2xl font-semibold text-ink">
-                    {riskBreakdown?.[item.key] != null ? `${riskBreakdown[item.key]}%` : "N/A"}
-                  </p>
-                </div>
-              ))}
-            </div>
+        <LoadState state={riskState} name="the breakdown" height={300}>
+          {(data) => (
+            <BarList className="space-y-3" max={100} items={breakdownBars(data.current?.breakdown)} />
           )}
         </LoadState>
       </Section>
