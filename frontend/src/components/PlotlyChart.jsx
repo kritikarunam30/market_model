@@ -3,6 +3,7 @@ import { downloadCsv } from './downloadCsv';
 import LoadState from './LoadState';
 import RangeButtons from './RangeButtons';
 import Section from './Section';
+import SmallButton from './SmallButton';
 import Plot from './Plot';
 import { COLORS, FONT_MONO, FONT_SANS } from '../theme';
 
@@ -189,14 +190,9 @@ const PlotlyChart = ({ state, className = '' }) => {
               selected={rangeLabel}
               onSelect={setRangeLabel}
             />
-            <button
-              type="button"
-              title="Download the days shown as a spreadsheet file"
-              onClick={downloadRange}
-              className="rounded-md border border-line px-3 py-1.5 text-sm text-soft transition-colors hover:border-muted hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
+            <SmallButton title="Download the days shown as a spreadsheet file" onClick={downloadRange}>
               Download CSV
-            </button>
+            </SmallButton>
           </div>
         )
       }

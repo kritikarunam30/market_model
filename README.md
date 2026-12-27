@@ -95,7 +95,8 @@ The application will be available at `http://localhost:5173`
 
 - It starts running once the file is on the default branch.
 - To run it straight away, open the **Actions** tab on GitHub, choose **Update market data**, then **Run workflow**.
-- To update locally, run `python download_data.py` and then `python check_market_data.py` in `backend`.
+- To update locally, use **Update data** on the dashboard, or run `python download_data.py` and then `python check_market_data.py` in `backend`. The button only appears on the computer running the backend, so visitors to a public site cannot start downloads.
+- Once the daily job is running, run `git pull` for new prices instead of committing a local update, so the two don't conflict.
 
 ## Deployment Settings
 
@@ -110,6 +111,7 @@ The application will be available at `http://localhost:5173`
 - `GET /api/granger-analysis` - Identify probable contagion sources
 - `GET /api/ml-forecast` - Predict next-day risk levels
 - `GET /api/contagion-network` - Retrieve contagion network data
+- `GET /api/data-update` and `POST /api/data-update` - Check on or start a data update (only from the computer running the backend)
 
 ## Project Structure
 

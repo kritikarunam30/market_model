@@ -8,6 +8,7 @@ import PlotlyChart from "../components/PlotlyChart";
 import ScoreMovers from "../components/ScoreMovers";
 import Section from "../components/Section";
 import ShockSimulator from "../components/ShockSimulator";
+import UpdateButton from "../components/UpdateButton";
 import {
   fetchRiskIndex,
   fetchVarAnalysis,
@@ -30,8 +31,13 @@ export default function Dashboard() {
   const shockState = useApi(fetchShockResponse);
   const networkState = useApi(fetchNetwork);
   // Only adds context to the forecast card, which works without it.
-  const { data: forecastMetrics } = useApi(fetchForecastMetrics);
+  const metricsState = useApi(fetchForecastMetrics);
   const risk = riskState.data;
+  const reloadAll = () => {
+    [riskState, varState, grangerState, forecastState, metricsState, shockState, networkState].forEach((state) =>
+      state.reload()
+    );
+  };
   const marketMacroScores = risk?.current?.market_macro_scores || {};
 
   return (
@@ -43,7 +49,8 @@ export default function Dashboard() {
             How stressed India&apos;s market is, what is driving it, and which markets it follows.
           </p>
         </div>
-        <div className="shrink-0">
+        <div className="flex shrink-0 flex-wrap items-start gap-2">
+          <UpdateButton onUpdated={reloadAll} />
           <DataFreshness date={risk?.current?.date} />
         </div>
       </header>
@@ -80,7 +87,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <MetricCard {...forecastCard(forecastState.data, forecastMetrics)} state={forecastState} />
+        <MetricCard {...forecastCard(forecastState.data, metricsState.data)} state={forecastState} />
         <Section
           id="drivers"
           title="What is behind the forecast"

@@ -43,3 +43,13 @@ export const fetchNetwork = async () => {
   const res = await api.get("/contagion-network");
   return res.data;
 };
+
+export const fetchUpdateStatus = async () => {
+  const res = await api.get("/data-update");
+  return res.data;
+};
+
+export const startUpdate = async () => {
+  const res = await api.post("/data-update");
+  return res.data;
+};

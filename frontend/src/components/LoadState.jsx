@@ -1,3 +1,5 @@
+import SmallButton from './SmallButton';
+
 const LINE_WIDTHS = ['w-1/3', 'w-5/6', 'w-2/3', 'w-3/4', 'w-1/2'];
 
 // Shows its content once the data is there, and a placeholder or a retry message until then.
@@ -9,13 +11,9 @@ const LoadState = ({ state, name, height, lines = 3, children }) => {
     return (
       <div role="alert" className="flex flex-col items-start gap-3 text-sm text-soft">
         <p>Couldn&apos;t load {name}. The server may be busy or offline.</p>
-        <button
-          type="button"
-          onClick={state.reload}
-          className="rounded-md border border-line px-3 py-1.5 text-ink transition-colors hover:border-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-        >
+        <SmallButton onClick={state.reload}>
           Try again<span className="sr-only"> to load {name}</span>
-        </button>
+        </SmallButton>
       </div>
     );
   }

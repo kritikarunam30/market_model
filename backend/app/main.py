@@ -7,6 +7,7 @@ from app.routes.risk import router as risk_router
 from app.routes.analysis import router as analysis_router
 from app.routes.forecast import router as forecast_router
 from app.routes.network import router as network_router
+from app.routes.update import router as update_router
 
 app = FastAPI(title="Global Market Contagion & Systemic Risk Intelligence System")
 
@@ -33,6 +34,7 @@ app.include_router(risk_router, prefix="/api")
 app.include_router(analysis_router, prefix="/api")
 app.include_router(forecast_router, prefix="/api")
 app.include_router(network_router, prefix="/api")
+app.include_router(update_router, prefix="/api")
 
 @app.get("/api/health")
 def health():
