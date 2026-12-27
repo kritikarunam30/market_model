@@ -255,7 +255,10 @@ def main():
     yesterday = today - pd.Timedelta(days=1)
 
     if data_file.exists():
-        existing_data = pd.read_csv(data_file, parse_dates=["Date"], index_col="Date")
+        # Exact parsing, so saving again leaves rows that did not change exactly as they were.
+        existing_data = pd.read_csv(
+            data_file, parse_dates=["Date"], index_col="Date", float_precision="round_trip"
+        )
         existing_data.index = pd.to_datetime(existing_data.index, errors="coerce")
         existing_data = existing_data[~existing_data.index.isna()]
 
