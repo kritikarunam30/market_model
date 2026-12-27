@@ -1,6 +1,7 @@
 import BarList from "../components/BarList";
 import ContagionNetwork from "../components/ContagionNetwork";
 import DataFreshness from "../components/DataFreshness";
+import DivergingBars from "../components/DivergingBars";
 import LoadState from "../components/LoadState";
 import MetricCard from "../components/MetricCard";
 import PlotlyChart from "../components/PlotlyChart";
@@ -15,6 +16,7 @@ import {
   fetchNetwork,
 } from "../api/marketApi";
 import useApi from "../api/useApi";
+import { driverBars } from "./forecastDrivers";
 import { breakdownBars, countryBars } from "./riskComponents";
 import { forecastCard, riskCard, sourceCard, timingCard } from "./metricCards";
 
@@ -76,8 +78,26 @@ export default function Dashboard() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <MetricCard {...forecastCard(forecastState.data, forecastMetrics)} state={forecastState} />
-        <MetricCard {...timingCard(varState.data)} state={varState} />
-        <MetricCard {...sourceCard(grangerState.data)} state={grangerState} />
+        <Section
+          id="drivers"
+          title="What is behind the forecast"
+          description="Risk points each input adds to or takes off the forecast (SHAP values)."
+        >
+          <LoadState state={forecastState} name="the forecast drivers" height={240}>
+            {(data) => {
+              const items = driverBars(data);
+              return items.length ? (
+                <DivergingBars items={items} />
+              ) : (
+                <p className="text-sm text-soft">There is not enough data to explain this forecast.</p>
+              );
+            }}
+          </LoadState>
+        </Section>
+        <div className="grid gap-4">
+          <MetricCard {...timingCard(varState.data)} state={varState} />
+          <MetricCard {...sourceCard(grangerState.data)} state={grangerState} />
+        </div>
       </div>
 
       <ContagionNetwork state={networkState} macroScores={marketMacroScores} />
