@@ -43,7 +43,7 @@ export default function Dashboard() {
   const marketMacroScores = risk?.current?.market_macro_scores || {};
 
   return (
-    <main className="mx-auto max-w-7xl space-y-4 px-4 py-6">
+    <main className="mx-auto max-w-7xl space-y-4 px-4 pb-14 pt-6 sm:px-6 lg:px-8">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-ink md:text-3xl">Market Contagion Dashboard</h1>

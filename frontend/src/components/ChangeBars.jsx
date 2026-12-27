@@ -20,7 +20,7 @@ const Group = ({ title, items, color, largest, stacked }) => {
           <li
             key={item.key}
             className={`grid items-center gap-x-3 text-sm ${
-              stacked ? 'grid-cols-[minmax(0,1fr)_auto] gap-y-1.5' : 'grid-cols-[9.75rem_minmax(0,1fr)_3.25rem]'
+              stacked ? 'grid-cols-[minmax(0,1fr)_auto] gap-y-1.5' : 'grid-cols-[8.75rem_minmax(0,1fr)_3.25rem]'
             }`}
           >
             <span className="text-ink">{item.name}</span>
