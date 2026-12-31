@@ -1,1 +1,1 @@
-{"lag_order":5,"strongest_driver":{"source":"US Market (S&P 500)","source_code":"us","lag_days":1,"coefficient":0.2134046832751919},"interpretation":"Strongest estimated lagged influence on India comes from US Market (S&P 500) after 1 day(s)."}
+{"lag_order":5,"strongest_driver":{"source":"US Market (S&P 500)","source_code":"us","lag_days":1,"coefficient":0.2135560150385501},"interpretation":"Strongest estimated lagged influence on India comes from US Market (S&P 500) after 1 day(s)."}
